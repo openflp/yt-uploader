@@ -1,0 +1,48 @@
+/* ════════════════════════════════════════════════════════════════
+   ТЕНЬ ПО КРАЮ У INPUT
+   Текст, не помещающийся в поле, затухает у края вместо жёсткого обреза. Тень отображается
+   только с той стороны, где есть скрытая часть текста. Состояние data-fade-l / data-fade-r
+   выставляет компонент Input (input.tsx): у <input> нет scroll-timeline, поэтому, в отличие от
+   блока «ТЕНЬ ПО КРАЮ», здесь расчёт ведётся в JS.
+   Блок расположен в конце файла и переопределяет маски .fld.stepped и .fld:has(.chevron).
+   ════════════════════════════════════════════════════════════════ */
+
+/* stylelint-disable-next-line length-zero-no-unit */
+@property --il { syntax: "<length>"; inherits: false; initial-value: 0; }
+
+/* stylelint-disable-next-line length-zero-no-unit */
+@property --ir { syntax: "<length>"; inherits: false; initial-value: 0; }
+
+input[data-fade-l][data-fade-r] {
+  --il: 0px;
+  --ir: 0px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, black var(--il), black calc(100% - var(--ir)), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, black var(--il), black calc(100% - var(--ir)), transparent 100%);
+  transition: --il var(--dur-2) ease, --ir var(--dur-2) ease;
+}
+
+/* Поля со степперами и шевроном: постоянная тень со стороны кнопок сохраняется. */
+
+input[data-fade-l="true"][data-fade-r] { --il: 20px; }
+
+input[data-fade-r="true"][data-fade-l] { --ir: 20px; }
+
+/* ── «Новое» в sidebar: та же форма, что у поиска, но акцентнее текста ── */
+.sidebar-new { color: var(--text-2); }
+.sidebar-new:hover { color: var(--text); }
+
+/* Режим выбора без строки поиска: фокус на самом списке, рамка не нужна. */
+.command-glass [data-slot="command"]:focus { outline: none; }
+/* Контент: при прокрутке сверху только мягкая тень, без линии-разделителя 1px (основной блок — карточка без линий). */
+.editor .cmd-edge.top { background: linear-gradient(var(--edge-shade), transparent); }
+
+/* Пока тянут разделитель панели, курсор остаётся col-resize везде, даже когда сам разделитель скрылся вместе с боковой панелью. */
+html.col-resizing,
+html.col-resizing * {
+  /* stylelint-disable-next-line declaration-no-important -- во время перетаскивания курсор перекрывает любой элемент */
+  cursor: col-resize !important;
+  user-select: none;
+}
+
+/* Тулбар редактора при сжатии панелями: сначала убираются подписи, затем разделители, в крайнем случае перенос. */
+.editor { min-width: 240px; }

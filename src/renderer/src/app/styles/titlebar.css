@@ -1,0 +1,316 @@
+/* ════════════════════════════════════════════════════════════════
+   ЗАГОЛОВОК ОКНА (TITLEBAR): размеры и системные кнопки
+   Геометрия заголовка, левой и правой групп, системных кнопок окна.
+   ════════════════════════════════════════════════════════════════ */
+
+/* Селектор с классом платформы перекрывает .cet-titlebar.cet-windows из cet.css без !important. */
+.cet-titlebar.cet-windows,
+.cet-titlebar.cet-linux,
+.cet-titlebar.cet-darwin,
+.cet-titlebar.cet-freebsd,
+.cet-titlebar {
+  --tpl-overlay-auto: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+  --tpl-overlay-floor: 0px;
+  --tpl-overlay-eff: var(--tpl-overlay-width, max(var(--tpl-overlay-auto), var(--tpl-overlay-floor)));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr)
+    minmax(0, 1fr)
+    minmax(
+      calc(var(--tpl-panel-buttons-width, 122px) + var(--tpl-overlay-eff) + var(--tpl-window-controls-width, 0px)),
+      1fr
+    );
+  align-items: center;
+  justify-content: stretch;
+  height: var(--titlebar-h);
+  min-height: var(--titlebar-h);
+  max-height: var(--titlebar-h);
+  padding: 0;
+  overflow: visible;
+  /* Прозрачный: левая часть заголовка лежит поверх списка, который заходит в зону заголовка. */
+  background: transparent;
+  font-family: var(--font);
+  line-height: 1;
+  -webkit-app-region: drag;
+  /* Слой ниже диалогов. Свойство isolation ограничивает действие z-index кнопок окна пределами заголовка. */
+  z-index: var(--z-titlebar);
+  isolation: isolate;
+}
+
+.cet-titlebar.cet-windows { --tpl-overlay-floor: 138px; }
+
+/* Библиотека красит заголовок inline-стилем (в том числе при потере фокуса окна), и он закрывал бы список под заголовком. */
+.cet-titlebar {
+  /* stylelint-disable-next-line declaration-no-important */
+  background-color: transparent !important;
+  /* Цвет текста она тоже пишет inline, по своему тёмному фону: в светлой теме имя файла оставалось белым. */
+  /* stylelint-disable-next-line declaration-no-important */
+  color: var(--text) !important;
+}
+
+.cet-container {
+  top: var(--titlebar-h);
+  /* Список поднимается на высоту заголовка (отрицательный margin) и не должен обрезаться контейнером. */
+  overflow: visible;
+  background: var(--bg);
+}
+
+/* Двойной класс: библиотека добавляет свой z-index: 1 во время работы, и его слой запирал бы ручку панели под заголовком. */
+.cet-container.cet-container { z-index: auto; }
+
+.cet-title { display: none; }
+
+/* Название приложения: по центру окна, клики и перетаскивание проходят сквозь него к заголовку. */
+.app-title {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  z-index: calc(var(--z-titlebar) + 1);
+  height: var(--titlebar-h);
+  line-height: var(--titlebar-h);
+  color: var(--text-2);
+  font-size: var(--fs-md);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.cet-window-controls {
+  height: var(--titlebar-h);
+  flex-shrink: 0;
+}
+
+/* Иконки приложения в заголовке нет: на её месте стоит меню. cet подставляет <link rel="icon"> сам,
+   поэтому элемент скрыт принудительно. */
+.cet-icon {
+  /* stylelint-disable-next-line declaration-no-important -- cet выставляет display инлайном */
+  display: none !important;
+}
+
+/* Кнопки окна, которые рисует cet (Linux и прочие, кроме Windows и macOS): фиксированные 46px и центрирование
+   без зависимости от rem, поэтому ширина группы предсказуема и совпадает с резервом в сетке. */
+.cet-titlebar.cet-windows .cet-control-icon,
+.cet-titlebar.cet-linux .cet-control-icon,
+.cet-titlebar.cet-freebsd .cet-control-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 100%;
+}
+
+.cet-titlebar.cet-windows .cet-control-icon svg,
+.cet-titlebar.cet-linux .cet-control-icon svg,
+.cet-titlebar.cet-freebsd .cet-control-icon svg {
+  width: 10px;
+  height: 10px;
+  display: block;
+  flex: none;
+  fill: currentcolor;
+}
+
+.cet-titlebar.cet-windows.inactive .cet-control-icon:not(.cet-control-close):hover {
+  background-color: var(--line);
+}
+
+.cet-titlebar.cet-windows.inactive .cet-control-close:hover {
+  background-color: var(--win-close);
+}
+
+.cet-titlebar.cet-windows.inactive .cet-control-close:hover svg {
+  fill: var(--white);
+}
+
+/* Windows: кнопки окна рисует ОС (titleBarOverlay). Встроенные кнопки cet скрыты навсегда: на каждую смену фокуса
+   cet на миг делает их видимыми (show) до ответа main, и правая группа прыгала на 138px. !important перекрывает inline display. */
+:root[data-platform="win32"] .cet-window-controls {
+  /* stylelint-disable-next-line declaration-no-important -- cet выставляет display инлайном */
+  display: none !important;
+}
+
+/* Полосы изменения размера cet сам показывает и прячет при maximize; границу окна обрабатывает Electron,
+   поэтому полосы всегда скрыты (иначе состояние зависело от того, разворачивали ли окно). */
+.cet-resizer {
+  /* stylelint-disable-next-line declaration-no-important -- cet выставляет display инлайном */
+  display: none !important;
+}
+
+#tpl-titlebar-left,
+#tpl-titlebar-center,
+#tpl-titlebar-right {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+  position: relative;
+  z-index: 2;
+  -webkit-app-region: drag;
+}
+
+/* Геометрия левой группы: [меню] с левого края (на месте бывшей иконки приложения).
+   Кнопка меню 24×24: отступ 5px сверху и снизу (#tpl-titlebar-menu-host).
+   Смещение top: 1px компенсирует отклонение отрисовки на 1px вверх относительно расчётного положения. */
+
+#tpl-titlebar-left {
+  gap: 0;
+  top: 1px;
+  /* Иконка меню стоит ровно над иконками «Новый» и «Поиск» в sidebar: отступ sidebar (--editor-gap) + поле sidebar 6px
+     + поле кнопки «Новый» 8px − поле иконки в кнопке меню 4px ((24 − 16) / 2). На macOS перекрывается правилом ниже. */
+  padding-left: calc(var(--editor-gap) + 14px);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+#tpl-titlebar-center {
+  overflow: visible;
+  justify-content: center;
+  container-type: inline-size;
+  container-name: tpl-titlebar-center;
+}
+
+#tpl-titlebar-right {
+  justify-content: flex-end;
+  box-sizing: border-box;
+  min-width: calc(var(--tpl-panel-buttons-width, 122px) + var(--tpl-overlay-eff) + var(--tpl-window-controls-width, 0px));
+  padding-right: var(--tpl-overlay-eff);
+  overflow: hidden;
+}
+
+/* Linux: кнопки окна отображаются библиотекой cet внутри #tpl-titlebar-right, а cet.css задаёт им margin-left: auto,
+   из-за чего они отделяются от правой группы. Кнопки прижимаются вплотную; выравнивание flex-end уже установлено. */
+
+#tpl-titlebar-right .cet-window-controls {
+  margin-left: 0;
+}
+
+#tpl-titlebar-menu-host {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  height: var(--titlebar-h);
+  flex: none;
+  /* Тот же зазор 2px до следующей кнопки, что и между кнопками группы навигации. */
+  margin-right: 2px;
+  overflow: hidden;
+  padding: 5px 0;
+  box-sizing: border-box;
+  -webkit-app-region: drag;
+}
+
+/* Левая группа над списком: [меню] [список] [назад] [вперёд]. */
+#tpl-titlebar-nav-host {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 2px;
+  height: var(--titlebar-h);
+  box-sizing: border-box;
+  -webkit-app-region: drag;
+}
+
+#tpl-titlebar-nav-host .icon-btn,
+#tpl-titlebar-panels-host .icon-btn {
+  margin: 0;
+  -webkit-app-region: no-drag;
+}
+
+/* Пока разделитель тянут, переключатель следует за курсором без задержки (как сам сайдбар: класс sb-drag). */
+
+#tpl-titlebar-panels-host {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  height: 100%;
+  padding: 6px 4px 0 0;
+  box-sizing: border-box;
+  -webkit-app-region: drag;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   ЗАГОЛОВОК ОКНА: строка поиска
+   Поле поиска в заголовке окна и связанные с ним элементы.
+   ════════════════════════════════════════════════════════════════ */
+
+/* ════════════════════════════════════════════════════════════════
+   ЗАГОЛОВОК ОКНА: меню (menubar)
+   Пункты меню в левой части заголовка окна.
+   ════════════════════════════════════════════════════════════════ */
+
+.tpl-titlebar-menubar {
+  -webkit-app-region: drag;
+  position: relative;
+  height: var(--icon-btn);
+  margin: 0;
+  align-items: center;
+  flex: none;
+  max-width: 100%;
+  gap: 2px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+  scrollbar-width: none;
+  width: 100%;
+  min-width: 0;
+}
+
+.tpl-titlebar-menubar::-webkit-scrollbar { display: none; }
+
+.tpl-titlebar-menubar [data-slot="menubar-trigger"] {
+  position: relative;
+  z-index: 1;
+  height: 22px;
+  flex: none;
+  background: none;
+  color: var(--text);
+  padding: 0 10px;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-regular);
+  white-space: nowrap;
+  -webkit-app-region: no-drag;
+  cursor: pointer;
+  transition: background-color var(--dur-1) ease;
+  border-radius: var(--r-btn);
+}
+
+/* Наведение как у обычных кнопок (.icon-btn:hover → --line); открытое меню — как .icon-btn[data-state="open"]. */
+.tpl-titlebar-menubar [data-slot="menubar-trigger"]:hover { background: var(--line); }
+
+.tpl-titlebar-menubar [data-slot="menubar-trigger"][aria-expanded="true"] { background: var(--fill-3); }
+
+.tpl-titlebar-menubar [data-slot="menubar-trigger"][aria-hidden="true"] {
+  position: absolute;
+  z-index: 0;
+  visibility: hidden;
+  pointer-events: none;
+  -webkit-app-region: drag;
+}
+
+.tpl-titlebar-menubar .tpl-menu-overflow {
+  width: 22px;
+  min-width: 22px;
+  justify-content: center;
+  padding: 0;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.tpl-titlebar-menubar .tpl-menu-overflow.is-menu {
+  width: var(--icon-btn);
+  min-width: var(--icon-btn);
+  height: var(--icon-btn);
+  border-radius: var(--r-btn-sm);
+}
+
+.tpl-titlebar-menubar .tpl-menu-overflow.is-menu:hover { background: var(--line); }
+
+.tpl-titlebar-menubar .tpl-menu-overflow.is-menu[aria-expanded="true"] { background: var(--fill-3); }
+
+.tpl-titlebar-menubar .tpl-menu-overflow:hover,
+.tpl-titlebar-menubar .tpl-menu-overflow[aria-expanded="true"] {
+  color: var(--text);
+}
+
+/* Точка непрочитанных на колокольчике. */
+#tpl-titlebar-panels-host .bell-btn i { top: 3px; right: 4px; }

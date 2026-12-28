@@ -1,0 +1,79 @@
+{
+  "name": "yt-uploader",
+  "productName": "YT Uploader",
+  "version": "0.1.0",
+  "description": "Video uploader",
+  "author": "Your Company",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "main": "./out/main/index.js",
+  "desktopName": "yt-uploader.desktop",
+  "type": "module",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "preview": "electron-vite preview",
+    "dist": "npm run build && electron-builder",
+    "dist:win": "npm run build && electron-builder --win nsis",
+    "dist:mac": "npm run build && electron-builder --mac dmg --x64 --arm64",
+    "dist:linux": "npm run build && electron-builder --linux AppImage deb",
+    "typecheck": "tsc --noEmit",
+    "lint:css": "stylelint \"src/**/*.css\"",
+    "postinstall": "patch-package"
+  },
+  "dependencies": {
+    "custom-electron-titlebar": "^4.4.1",
+    "electron-store": "^8.2.0",
+    "koffi": "3.5.1"
+  },
+  "devDependencies": {
+    "@base-ui/react": "^1.9.0",
+    "@fontsource/inter": "^5.2.5",
+    "@radix-ui/react-icons": "^1.3.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^22.13.10",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^6.3.1",
+    "class-variance-authority": "^0.7.1",
+    "cmdk": "^1.1.1",
+    "cn": "^0.5.2",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.0.12",
+    "electron-vite": "^6.0.0",
+    "patch-package": "^8.0.0",
+    "radix-ui": "^1.9.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "stylelint": "^18.2.0",
+    "stylelint-config-standard": "^41.1.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "zustand": "^5.1.0"
+  },
+  "overrides": {
+    "tar": "^8.0.0",
+    "tinypool": "^2.1.2",
+    "dompurify": "^3.4.17",
+    "app-builder-lib": {
+      "minimatch": "^11.0.1",
+      "semver": "^7.8.6"
+    },
+    "@electron/universal": {
+      "minimatch": "^11.0.1"
+    },
+    "@ts-morph/common": {
+      "minimatch": "^11.0.1"
+    },
+    "@electron/asar": "^4.3.4",
+    "temp": {
+      "rimraf": "^6.1.4"
+    },
+    "patch-package": {
+      "tmp": "^0.2.7"
+    }
+  },
+  "private": true
+}

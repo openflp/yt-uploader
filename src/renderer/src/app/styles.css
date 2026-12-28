@@ -1,0 +1,40 @@
+/* ════════════════════════════════════════════════════════════════
+   styles.css — точка входа таблицы стилей приложения YT Uploader
+   Сами правила лежат в каталоге styles/, по одному файлу на раздел интерфейса (в баннере каждого файла
+   перечислено, что в нём находится).
+
+   Правила ведения:
+     1. «Сырые» значения (цвета, размеры, радиусы, тени, длительности) определяются только в tokens.css;
+        в файлах каталога styles/ используются переменные var(--…).
+     2. Порядок @import ниже — это порядок каскада: при равной специфичности более поздний файл переопределяет
+        более ранний. Файлы ui-overrides, refinements, layout-final намеренно стоят
+        поздно и переопределяют базовые разделы. Не переставляйте импорты без проверки интерфейса.
+     3. Стороннее оформление заголовка окна (custom-electron-titlebar) находится в cet.css, окно настроек в settings.css.
+     4. Проверка стиля: npx stylelint для CSS-файлов каталога src/renderer/src/app (конфигурация — .stylelintrc.json).
+   ════════════════════════════════════════════════════════════════ */
+
+@import "tailwindcss";
+@import "./tokens.css";
+/* @source и @theme: привязка токенов к переменным Tailwind */
+@import "./styles/tailwind-theme.css";
+@import "./styles/base.css"; /* Базовые стили */
+@import "./styles/titlebar.css"; /* Заголовок окна: размеры, поиск, меню */
+@import "./styles/menus.css"; /* Меню (menubar, dropdown, context) */
+@import "./styles/toolbar.css"; /* Значки, кнопки-иконки, подсказки */
+@import "./styles/sidebar.css"; /* Боковая панель: список, прокрутка, шапка */
+@import "./styles/track-list.css"; /* Список треков: виртуализация, строка трека */
+@import "./styles/empty-state.css"; /* Пустое состояние и недавние папки */
+@import "./styles/drop.css"; /* Перетаскивание файлов */
+@import "./styles/editor.css"; /* Редактор: страница, вкладки, сцена, обложка */
+@import "./styles/form.css"; /* Информационный блок, группы и поля формы */
+@import "./styles/feedback.css"; /* Меню истории значений, статус, уведомления */
+@import "./styles/dialogs.css"; /* Диалоги */
+@import "./styles/ui-overrides.css"; /* Таблица свойств, тема, вкладки, подсказки, kbd, кнопки */
+@import "./styles/crash.css"; /* Окно критической ошибки */
+@import "./styles/refinements.css"; /* Пониженная анимация, уточнения меню, command, перетаскивание заголовка */
+@import "./styles/ask-dialog.css"; /* Окна подтверждения */
+@import "./styles/platform-press.css"; /* Платформы заголовка и эффект нажатия */
+@import "./styles/layout-final.css"; /* Завершающие правила раскладки и устойчивость */
+@import "./styles/preview.css"; /* Тень по краю у input и предпросмотр файла */
+@import "./styles/theme-transition.css"; /* Анимация смены темы */
+@import "./styles/zoom.css"; /* Окошко масштаба */

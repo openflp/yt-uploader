@@ -1,0 +1,19 @@
+/* ════════════════════════════════════════════════════════════════
+   ПЕРЕТАСКИВАНИЕ ФАЙЛОВ (DRAG & DROP)
+   Оверлей сплошной (--drop-bg, без размытия фона и без рамки)
+   и занимает всё окно, включая заголовок.
+   Содержимое повторяет пустое состояние command: плитка-иконка, заголовок и подсказка.
+   Появление и скрытие плавные: вместо display используются opacity и visibility.
+   ════════════════════════════════════════════════════════════════ */
+
+/* Заголовок окна остаётся свободным: за него окно можно перетаскивать во время записи. */
+
+.btn:disabled,
+.btn[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+
+/* aria-disabled вместо disabled: у недоступной кнопки остаётся подсказка (отключённый button не получает указатель). */
+.btn:disabled:hover,
+.btn[aria-disabled="true"]:hover { background: var(--card); }
+
+.btn.primary:disabled:hover,
+.btn.primary[aria-disabled="true"]:hover { background: var(--accent); color: var(--on-accent); }

@@ -1,0 +1,3 @@
+/* ── Кнопка закрытия: Button ghost icon-sm из dialog.tsx, только цвета темы ── */
+
+.ask-dialog [data-slot="dialog-close"]:hover { color: var(--text); background: var(--hover-solid); }

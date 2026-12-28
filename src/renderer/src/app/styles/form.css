@@ -1,0 +1,77 @@
+
+
+/* ════════════════════════════════════════════════════════════════
+   ПОЛЯ ФОРМЫ
+   Строки, подписи, поля ввода, шевроны и степперы.
+   ════════════════════════════════════════════════════════════════ */
+
+.fld {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  height: 28px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--st-field);
+  container: fld / inline-size;
+  transition: background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.fld:hover { background: var(--st-field-hover); }
+
+.fld:focus-within {
+  background: var(--st-field);
+  box-shadow: 0 0 0 1px var(--link), var(--focus-ring);
+}
+
+.fld input,
+.fld textarea {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+
+.fld textarea {
+  display: block;
+  width: 100%;
+  height: 56px;
+  padding: 6px 8px;
+  resize: none;
+}
+
+.fld.export-select {
+  width: 100%;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  container-type: normal;
+}
+
+.fld.export-select:disabled { opacity: 0.5; }
+.fld.export-select > span { min-width: 0; overflow: hidden; white-space: nowrap; }
+.fld.export-select > svg { flex: none; color: var(--muted); }
+
+/* Поля и select: линия 1px всегда; при наведении добавляется кольцо 3px, при фокусе и открытом списке линия темнее. */
+.fld { box-shadow: 0 0 0 1px var(--ring-line); }
+
+.fld:hover:not(:disabled) { box-shadow: 0 0 0 1px var(--ring-line), 0 0 0 4px var(--ring-halo); }
+
+.fld:focus-within,
+.fld.export-select[data-state='open'] {
+  background: var(--st-field);
+  box-shadow: 0 0 0 1px var(--ring-active), 0 0 0 4px var(--ring-halo);
+}
+
+.fld.export-select:focus-visible { outline: none; }

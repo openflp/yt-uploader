@@ -1,0 +1,207 @@
+/* ════════════════════════════════════════════════════════════════
+   ТАБЛИЦА СВОЙСТВ
+   Таблица свойств на вкладке «Информация».
+   ════════════════════════════════════════════════════════════════ */
+
+@container app (max-width: 760px) {
+  [data-slot="toast-viewport"] { width: calc(100% - 16px); right: 8px; }
+}
+
+/* Вкладка «Основное» не перестраивается и не изменяется скачкообразно: каждая величина линейно зависит
+   от размера редактора (ширина — cqw у .editor, высота — cqh у .shell) между двумя границами
+   и ограничена функцией clamp().
+   Формула: min + (размер − нижняя граница) × наклон, где наклон = (max − min) / диапазон.
+   Токены объявлены на .editor и подставляются в потомках, поэтому cqw и cqh вычисляются
+   относительно нужных контейнеров. */
+
+/* ════════════════════════════════════════════════════════════════
+   ТЕМА: скругления и акцентный цвет
+   Блок расположен в конце файла и переопределяет базовые правила выше
+   (список и редактор стыкуются без отступов и скруглений).
+   Настраивается токенами :root: --r-*, --accent*, --on-accent.
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── Панели ── */
+
+.sidebar,
+.editor { border-radius: var(--r-panel); }
+
+/* ── Кнопки ── */
+
+.icon-btn { border-radius: var(--r-btn-sm); }
+
+/* ── Поля ввода ── */
+
+.fld { border-radius: var(--r-ctl); }
+
+.st-key { border-radius: var(--r-btn); }
+
+/* ════════════════════════════════════════════════════════════════
+   ПОДСКАЗКИ (TOOLTIP)
+   ════════════════════════════════════════════════════════════════ */
+
+.tip-bubble .tip-label { overflow-wrap: anywhere; }
+
+.tip-bubble:not(:has(.tip-keys)) {
+  padding: 7px 11px;
+  font-weight: var(--fw-regular);
+  line-height: var(--lh-normal);
+  color: var(--text-2);
+}
+
+.tip-bubble[data-side='top']    { --tip-y: 4px; }
+
+.tip-bubble[data-side='bottom'] { --tip-y: -4px; }
+
+.tip-bubble[data-side='left']   { --tip-x: 4px; }
+
+.tip-bubble[data-side='right']  { --tip-x: -4px; }
+
+.tip-bubble[data-state='closed'] {
+  animation: tip-pop-out 100ms ease-in forwards;
+}
+
+.tip-label { min-width: 0; }
+
+.tip-keys {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  /* gap не задаём: зазор 1px между клавишами берётся из [data-slot="kbd-group"], как в command. */
+}
+
+@keyframes tip-pop-in {
+  from { opacity: 0; transform: translate(var(--tip-x, 0), var(--tip-y, 0)) scale(0.96); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes tip-pop-out {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: scale(0.97); }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   СОЧЕТАНИЯ КЛАВИШ (KBD)
+   ════════════════════════════════════════════════════════════════ */
+
+/* Одна клавиша — плитка без рамки одного цвета. Сочетание (KbdGroup) — цельный блок с общим фоном и
+   скруглением: клавиши внутри без собственного фона, между ними разделитель 1px. */
+[data-slot="kbd"],
+kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  /* Шрифт кладёт прописные буквы и цифры выше середины строки: добавленный сверху 2px сдвигает текст на 1px вниз. */
+  padding: 2px 6px 0;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: var(--kbd-bg, var(--fill-2));
+  color: var(--text-2);
+  font: 600 var(--fs-xs)/1 var(--font);
+  letter-spacing: 0;
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+[data-slot="kbd-group"] {
+  display: inline-flex;
+  align-items: stretch;
+  /* Между клавишами настоящий прозрачный зазор 1px: сквозь него виден фон под сочетанием. */
+  gap: 1px;
+  height: 20px;
+  border-radius: var(--r-xs);
+  overflow: hidden;
+}
+
+[data-slot="kbd-group"] > :is([data-slot="kbd"], kbd) { border-radius: 0; }
+[data-slot="kbd-group"] > :is([data-slot="kbd"], kbd):first-child { border-radius: var(--r-xs) 0 0 var(--r-xs); }
+[data-slot="kbd-group"] > :is([data-slot="kbd"], kbd):last-child { border-radius: 0 var(--r-xs) var(--r-xs) 0; }
+[data-slot="kbd-group"] > :is([data-slot="kbd"], kbd):only-child { border-radius: var(--r-xs); }
+
+.tip-bubble {
+  --kbd-bg: var(--fill-2);
+}
+
+.tip-bubble [data-slot="kbd"],
+.tip-bubble kbd {
+  color: var(--text);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   АНИМАЦИЯ ВКЛАДОК
+   Затрагивается только полоса вкладок; содержимое не изменяется.
+   Активная вкладка плавно заполняется цветом при выборе, неактивная так же плавно возвращается
+   к исходному состоянию.
+   ════════════════════════════════════════════════════════════════ */
+
+@keyframes sheet-tab-on {
+  from { background-color: rgb(var(--accent-rgb) / 0); }
+  to   { background-color: var(--accent); }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   ПЛЕЕР: акцентная заливка
+   Прогресс и громкость заливаются акцентным цветом.
+   Кнопки play и prev/next остаются нейтральными.
+   ════════════════════════════════════════════════════════════════ */
+
+/* ════════════════════════════════════════════════════════════════
+   КНОПКИ: иконка + текст, вертикальное центрирование
+   Применяется к .btn (например, «Загрузить пакет», «Сохранить образец»).
+   Иконка 14px под текст 12–13px, единый gap, меньший отступ со стороны иконки,
+   текст центрируется по высоте прописных.
+   ════════════════════════════════════════════════════════════════ */
+
+.btn,
+.st-actions button,
+.st-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.btn > span,
+.btn > b,
+.st-actions button > span {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
+.btn > svg,
+.st-actions button > svg {
+  flex: none;
+  display: block;
+  margin: 0;
+}
+
+/* Толщину контура задаёт сам компонент иконки (shared/ui/icons): здесь её не перебиваем. */
+.btn > svg {
+  width: var(--btn-icon);
+  height: var(--btn-icon);
+}
+
+/* Сторона с иконкой получает меньший отступ — иконка визуально легче буквы.
+   :last-child / :only-child не используются: CSS не видит текстовые узлы,
+   и кнопка «иконка + текст» без обёртки превращалась в квадрат. */
+.btn:has(> svg:first-child) { padding-inline-start: var(--btn-pad-icon); }
+.btn:has(> span:first-child + svg:last-child) { padding-inline-end: var(--btn-pad-icon); }
+
+/* .st-actions button.btn > span: иначе общее правило .st-actions button > span (оно специфичнее .btn > span)
+   возвращает line-height: 1, и подпись «Экспортировать» / «Конвертировать» встаёт выше центра. */
+.btn > span,
+.btn > b,
+.st-actions button.btn > span {
+  text-box: normal;
+  position: static;
+  top: auto;
+  padding: 0;
+  height: calc(var(--btn-h) - 2px);
+  line-height: calc(var(--btn-h) - 2px);
+}

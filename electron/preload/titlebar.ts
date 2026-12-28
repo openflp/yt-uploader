@@ -1,0 +1,119 @@
+import { TitlebarColor, createTitlebarOnDOMContentLoaded, type CustomTitlebar } from 'custom-electron-titlebar'
+import { packFor, type LocaleId } from '@shared/i18n'
+import {
+  TITLEBAR_BACKGROUND,
+  TITLEBAR_FOREGROUND,
+  TITLEBAR_HOVER,
+  TITLEBAR_OVERLAY_HEIGHT,
+  WINDOW_MIN_HEIGHT,
+  WINDOW_MIN_WIDTH,
+  ensureTitlebarRegions,
+  syncTitlebarOverlayVars
+} from '@shared/titlebar'
+
+function applyTitlebarHeight(bar: CustomTitlebar): void {
+  const px = `${TITLEBAR_OVERLAY_HEIGHT}px`
+  const root = bar.titlebarElement
+  root.style.height = px
+  root.style.minHeight = px
+  root.style.maxHeight = px
+  root.style.lineHeight = '1'
+  root.style.boxShadow = 'none'
+  root.style.borderBottom = 'none'
+  const container = bar.containerElement
+  container.style.top = px
+  container.style.borderTop = 'none'
+  // Список заходит под заголовок (отрицательный margin), поэтому контейнер не должен обрезать содержимое.
+  container.style.overflow = 'visible'
+  const controls = root.querySelector('.cet-window-controls')
+  if (controls instanceof HTMLElement) controls.style.height = px
+  bar.titleElement.style.display = 'none'
+  root.removeAttribute('aria-hidden')
+  ensureTitlebarRegions(root)
+  syncTitlebarOverlayVars()
+}
+
+// Язык, выбранный в установщике, main передаёт аргументом окна (--tpl-locale=ru|en).
+export function launchLocale(): LocaleId | null {
+  const arg = process.argv.find((item) => item.startsWith('--tpl-locale='))
+  const value = arg?.slice('--tpl-locale='.length)
+  return value === 'ru' || value === 'en' ? value : null
+}
+
+function storedLocale(): LocaleId {
+  try {
+    const raw = localStorage.getItem('tpl.locale')
+    if (raw === 'en' || raw === 'ru') return raw
+  } catch {
+    // storage unavailable: берём язык установщика
+  }
+  return launchLocale() ?? 'en'
+}
+
+function windowTips(locale: LocaleId) {
+  const text = packFor(locale)
+  return { minimize: text.winMin, maximize: text.winMax, restoreDown: text.winRestore, close: text.winClose }
+}
+
+function applyWindowTips(bar: CustomTitlebar, locale: LocaleId): void {
+  const tips = windowTips(locale)
+  const host = bar as unknown as {
+    currentOptions?: { tooltips?: typeof tips }
+    controls?: { minimize?: HTMLElement; maximize?: HTMLElement; close?: HTMLElement }
+  }
+  if (host.currentOptions) host.currentOptions.tooltips = tips
+  if (host.controls?.minimize) host.controls.minimize.title = tips.minimize
+  if (host.controls?.close) host.controls.close.title = tips.close
+  const maximize = host.controls?.maximize
+  if (!maximize) return
+  const restored = (['ru', 'en'] as const).some((id) => packFor(id).winRestore === maximize.title)
+  maximize.title = restored ? tips.restoreDown : tips.maximize
+}
+
+export function initCustomTitlebar(): void {
+  const locale = storedLocale()
+  void createTitlebarOnDOMContentLoaded({
+    backgroundColor: TitlebarColor.fromHex(TITLEBAR_BACKGROUND),
+    menuBarBackgroundColor: TitlebarColor.fromHex(TITLEBAR_BACKGROUND),
+    itemBackgroundColor: TitlebarColor.fromHex(TITLEBAR_HOVER),
+    svgColor: TitlebarColor.fromHex(TITLEBAR_FOREGROUND),
+    menuSeparatorColor: TitlebarColor.fromHex(TITLEBAR_HOVER),
+    menuPosition: 'left',
+    removeMenuBar: true,
+    enableMnemonics: false,
+    unfocusEffect: false,
+    titleHorizontalAlignment: 'left',
+    shadow: false,
+    containerOverflow: 'hidden',
+    minWidth: WINDOW_MIN_WIDTH,
+    minHeight: WINDOW_MIN_HEIGHT,
+    tooltips: windowTips(locale)
+  }).then((bar) => {
+    applyTitlebarHeight(bar)
+    window.addEventListener('tpl-locale', (event) => {
+      const next = (event as CustomEvent).detail === 'en' ? 'en' : 'ru'
+      applyWindowTips(bar, next)
+    })
+    // Размер окна меняется кадрами (maximize, диалог): пересчитываем, когда ширина устоялась два кадра подряд.
+    let resizeFrame = 0
+    window.addEventListener('resize', () => {
+      cancelAnimationFrame(resizeFrame)
+      const width = window.innerWidth
+      resizeFrame = requestAnimationFrame(() => {
+        resizeFrame = requestAnimationFrame(() => {
+          if (window.innerWidth === width) syncTitlebarOverlayVars()
+        })
+      })
+    })
+    bar.onWindowFullScreen = (fullscreen: boolean) => {
+      document.documentElement.toggleAttribute('data-titlebar-fullscreen', fullscreen)
+      applyTitlebarHeight(bar)
+    }
+    const onMenuPosition = bar.updateMenuPosition.bind(bar)
+    bar.updateMenuPosition = (position) => {
+      const result = onMenuPosition(position)
+      applyTitlebarHeight(bar)
+      return result
+    }
+  })
+}

@@ -1,0 +1,392 @@
+/* ════════════════════════════════════════════════════════════════
+   МЕНЮ ИСТОРИИ ЗНАЧЕНИЙ (.hist-menu)
+   Командный поповер с историей значений поля.
+   ════════════════════════════════════════════════════════════════ */
+
+.hist-menu [data-slot="command"] {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border-radius: 0;
+}
+
+.hist-menu [data-slot="command-input-wrapper"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin: -5px 0 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-2);
+  position: relative;
+  z-index: 2;
+}
+
+/* Тень под полем поиска видна, только пока список прокручен. Линии-разделителя нет. */
+
+.hist-menu [data-slot="command-input-wrapper"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: var(--edge-shade-h);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  background: linear-gradient(var(--edge-shade), transparent);
+}
+
+.hist-menu:has(.cmd-edge.top.on) [data-slot="command-input-wrapper"]::after {
+  opacity: 1;
+  transition-duration: 0.15s;
+}
+
+.hist-menu [data-slot="command-input-wrapper"] svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--muted);
+}
+
+.hist-menu [data-slot="command-input"] {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  padding: 0;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.hist-menu .cmd-edge {
+  left: 0;
+  right: 0;
+}
+
+/* Верхняя кромка отрисовывается на ::after элемента command-input-wrapper (см. выше);
+   штатный .cmd-edge.top используется только как индикатор состояния .on. */
+
+.hist-menu .cmd-edge.top {
+  background: none;
+}
+
+/* Без поля поиска тень рисует сама кромка списка. */
+.hist-menu:not(:has([data-slot="command-input-wrapper"])) .cmd-edge.top {
+  background: linear-gradient(var(--edge-shade), transparent);
+}
+
+.hist-menu [data-slot="command-list"] {
+  max-height: 240px;
+  padding: 0 5px 5px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+
+.hist-menu [data-slot="command-list"]::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+.hist-menu [cmdk-group-heading] {
+  padding: 4px 10px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+}
+
+.hist-menu [data-slot="command-item"] > svg {
+  display: none;
+}
+
+.hist-menu [data-slot="command-item"][data-selected="true"] {
+  background: var(--hover-solid);
+  color: var(--text);
+}
+
+.hist-menu [data-slot="command-item"][data-selected="true"] .hist-mark {
+  color: var(--text);
+}
+
+.hist-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+.hist-menu .hist-value {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: var(--lh-snug);
+  text-overflow: clip;
+  -webkit-mask-image: none;
+  mask-image: none;
+  animation: none;
+}
+
+.hist-menu [data-slot="command-empty"] {
+  margin: 0;
+  padding: 8px 10px 10px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+.status p { margin: 0; }
+
+.status > span {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.progress {
+  width: 140px;
+  height: 4px;
+  border: 0;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--track);
+  flex: none;
+  appearance: none;
+}
+
+.progress::-webkit-progress-bar { background: var(--track); }
+
+.progress::-webkit-progress-value { background: var(--link); border-radius: 2px; }
+
+.progress::-moz-progress-bar { background: var(--link); }
+
+/* ════════════════════════════════════════════════════════════════
+   УВЕДОМЛЕНИЯ (TOAST)
+   Контейнер и оформление уведомлений.
+   ════════════════════════════════════════════════════════════════ */
+
+/* Вьюпорт shadcn/base-ui. Стопка, свайп и таймер живут в компоненте;
+   здесь только место на экране. Полоса ниже синхронизирована с TOAST_MS (3.2 с)
+   ERROR_TOAST_MS (6 с) и UPDATE_TOAST_MS (10 с) в сторе. */
+[data-slot="toast-viewport"] {
+  position: fixed;
+  right: 8px;
+  bottom: calc(var(--editor-gap) + var(--sp-2));
+  left: auto;
+  z-index: var(--z-toast);
+  width: min(360px, calc(100% - 16px));
+  max-width: none;
+  margin: 0;
+  pointer-events: none;
+  outline: none;
+  transition: bottom 240ms var(--ease-panel);
+}
+
+/* Скрытый плеер: тост уезжает вниз за край окна. Открытый — только вверх на зазор и в прозрачность, не через полосу. */
+[data-slot="toast"][data-starting-style] {
+  transform: translateY(150%);
+}
+
+[data-slot="toast"][data-ending-style]:not([data-limited]):not([data-swipe-direction]) {
+  transform: translateY(150%);
+}
+
+[data-slot="toast"] {
+  --toast-accent: var(--link);
+  --toast-tint: rgb(var(--link-rgb) / 0.14);
+
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-card);
+  color: var(--text);
+  font-size: var(--fs-md);
+  background: var(--status-bg);
+  box-shadow: var(--shadow-lift);
+}
+
+[data-slot="toast"][data-type="success"] { --toast-accent: var(--ok); --toast-tint: var(--ok-bg); }
+
+[data-slot="toast"][data-type="error"] { --toast-accent: var(--danger); --toast-tint: var(--danger-bg); }
+
+[data-slot="toast-content"] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: auto;
+  overflow: hidden;
+  position: relative;
+  border-radius: calc(var(--r-card) - 1px);  /* внутренний радиус карточки: обрезает полосу таймера */
+  padding: 12px;
+}
+
+/* В стопке текст задних карточек скрыт, пока список не развернут наведением. */
+[data-slot="toast-content"][data-behind] { opacity: 0; }
+
+[data-slot="toast-content"][data-behind][data-expanded] { opacity: 1; }
+
+[data-slot="toast-icon"] {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  background: var(--toast-tint);
+  color: var(--toast-accent);
+}
+
+[data-slot="toast-icon"] svg { display: block; }
+
+.toast-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+[data-slot="toast-title"] {
+  font-weight: var(--fw-semibold);
+  line-height: 20px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-slot="toast-description"] {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-normal);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.toast-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+.toast-tools .icon-btn,
+[data-slot="toast-action"],
+[data-slot="toast-close"] {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-btn);
+  background: none;
+  color: var(--muted);
+  box-shadow: none;
+}
+
+[data-slot="toast-action"]:hover,
+[data-slot="toast-close"]:hover {
+  background: var(--line);
+  color: var(--text);
+}
+
+[data-slot="toast"]:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-offset);
+}
+
+[data-slot="toast-close"]:focus-visible {
+  outline: 2px solid var(--toast-accent);
+  outline-offset: var(--focus-offset-tight);
+}
+
+[data-slot="toast-bar"] {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--toast-accent);
+  opacity: 0.7;
+  transform-origin: left center;
+  animation: toast-life 3.2s linear forwards;
+  transition: opacity 160ms ease;
+  pointer-events: none;
+}
+
+[data-slot="toast"][data-type="error"] [data-slot="toast-bar"] { animation-duration: 6s; }
+[data-slot="toast"][data-type="update"] [data-slot="toast-bar"] { animation-duration: 10s; }
+
+/* В стопке видна полоса только переднего тоста; в развёрнутом виде — у каждого. */
+[data-slot="toast-viewport"]:not([data-expanded]) [data-slot="toast"] ~ [data-slot="toast"] [data-slot="toast-bar"] {
+  opacity: 0;
+}
+
+/* Пауза вместе с таймером base-ui: наведение, фокус и уход окна на задний план. */
+[data-slot="toast-viewport"]:is(:hover, :focus-within, [data-hold]) [data-slot="toast-bar"] {
+  opacity: 0.25;
+  animation-play-state: paused;
+}
+
+@keyframes toast-life {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+.edit-menu-anchor {
+  position: fixed;
+  z-index: var(--z-pop);
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.menu-edit[data-slot="dropdown-menu-content"] {
+  z-index: calc(var(--z-pop) + 2);
+  width: max-content;
+  min-width: 220px;
+  pointer-events: auto;
+}
+
+[data-radix-popper-content-wrapper]:has(> .menu-edit) {
+  z-index: calc(var(--z-pop) + 2);
+  pointer-events: auto;
+}
+
+/* stylelint-disable declaration-no-important */
+[data-slot="dialog-overlay"] {
+  z-index: var(--z-dialog);
+  background: var(--scrim);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+/* stylelint-enable declaration-no-important */
+
+/* Классы на самой подложке, а не :has(+ окно): окно удаляется из DOM раньше, чем гаснет подложка,
+   и она на остаток анимации становилась темнее. */
+[data-slot="dialog-overlay"].scrim-command,
+[data-slot="dialog-overlay"].scrim-settings {
+  background: var(--scrim-soft);
+}
+
+[data-slot="dialog-overlay"][data-state="open"] {
+  animation: ui-fade-in 180ms ease;
+}
+
+[data-slot="dialog-overlay"][data-state="closed"] {
+  /* both: без него после конца анимации подложка на кадр снова непрозрачна, пока окно не удалено. */
+  animation: ui-fade-out 140ms ease both;
+}
+
+[data-slot="dialog-content"][data-state="closed"] {
+  animation-fill-mode: forwards;
+}
+
+@keyframes cmd-in {
+  from { opacity: 0; scale: 0.96; }
+  to { opacity: 1; scale: 1; }
+}

@@ -1,0 +1,43 @@
+/* ════════════════════════════════════════════════════════════════
+   ЗАГОЛОВОК ОКНА: особенности платформ
+   ════════════════════════════════════════════════════════════════ */
+
+/* Модальные окна расположены поверх заголовка, но область drag игнорирует z-index:
+   без no-drag щелчок по полосе над диалогом перемещал бы окно вместо закрытия диалога. */
+
+[data-slot="dialog-overlay"],
+[data-slot="dialog-content"],
+.command-glass,
+.settings-window {
+  -webkit-app-region: no-drag;
+}
+
+/* stylelint-disable declaration-no-important */
+html body[data-scroll-locked] {
+  margin-right: 0 !important;
+  padding-right: 0 !important;
+
+  --removed-body-scroll-bar-size: 0px;
+}
+
+/* macOS: используются нативные кнопки управления окном (в main: frame: true и trafficLightPosition)
+   и нативное меню. Кнопки и иконка cet не отображаются; слева резервируется место под кнопки окна. */
+
+:root[data-platform="darwin"] .cet-window-controls {
+  display: none;
+}
+
+:root[data-platform="darwin"] #tpl-titlebar-left {
+  /* Светофор не масштабируется, поэтому отступ под него делится на масштаб. */
+  padding-left: calc(78px / var(--tpl-zoom, 1));
+}
+
+/* В полноэкранном режиме кнопки окна скрыты (атрибут устанавливает cet: onWindowFullScreen). */
+
+:root[data-platform="darwin"][data-titlebar-fullscreen] #tpl-titlebar-left {
+  padding-left: calc(var(--editor-gap) + 14px);   /* как на Windows/Linux: иконка меню над иконкой «Новый» */
+}
+
+.cmd-tab {
+  transition: color 0.22s ease, background-color 0.22s ease;
+}

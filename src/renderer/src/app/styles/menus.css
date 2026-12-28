@@ -1,0 +1,414 @@
+/* ════════════════════════════════════════════════════════════════
+   МЕНЮ
+   Единый блок стилей для menubar, dropdown, context, select, командного поповера (.hist-menu),
+   справки, поповеров и .menu.
+   Поверхность: --r-card, стекло, рамка --border-2.
+   Пункт: высота --h-menu-item (30px), радиус --r-item, подсветка --hover-solid.
+   Особенности отдельных меню (размеры .hist-menu, .file-help, .menu-edit и др.)
+   размещены рядом с соответствующими компонентами.
+   ════════════════════════════════════════════════════════════════ */
+
+@keyframes ui-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ui-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* ── Поверхность ── */
+:is(.tpl-menubar-content, [data-slot="dropdown-menu-content"], [data-slot="select-content"], .hist-menu, .menu) {
+  z-index: var(--z-pop);
+
+  --edge-surface: var(--menu-bg);
+  color: var(--text);
+  background: var(--menu-bg);
+  border: 1px solid var(--border-2);
+  border-radius: var(--r-card);
+  box-shadow: none;
+}
+
+[data-radix-popper-content-wrapper]:has([data-slot="select-content"]) { z-index: var(--z-pop); }
+
+/* ── Radix-меню: размеры и отступы ── */
+:is(.tpl-menubar-content, [data-slot="dropdown-menu-content"], [data-slot="select-content"]) {
+  --menu-min: 200px;
+  width: max-content;
+  min-width: var(--menu-min);
+  max-width: min(280px, calc(100vw - 16px));
+  padding: var(--sp-1);
+}
+
+/* ── Появление и исчезновение выпадающих меню и списков ──
+   Radix ставит на содержимое data-state="open" / "closed" и ждёт конца анимации выхода, прежде чем убрать его из DOM.
+   Сдвиг идёт от стороны, где закреплено меню (data-side), масштаб от точки привязки (transform-origin). */
+@keyframes menu-pop-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--menu-shift-x, 0), var(--menu-shift-y, -4px)) scale(0.96);
+  }
+}
+
+@keyframes menu-pop-out {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+:is(.tpl-menubar-content, [data-slot="menubar-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"]) {
+  transform-origin: var(--radix-popper-transform-origin);
+}
+
+:is([data-slot="menubar-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"]) {
+  &[data-side="top"] { --menu-shift-x: 0px; --menu-shift-y: 4px; }
+  &[data-side="right"] { --menu-shift-x: -4px; --menu-shift-y: 0px; }
+  &[data-side="left"] { --menu-shift-x: 4px; --menu-shift-y: 0px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.tpl-menubar-content, [data-slot="menubar-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"])[data-state] { animation: none; }
+}
+
+/* Подписи и сочетания клавиш в одной строке: 280px не хватает на «…» в сайдбаре. */
+:is([data-slot="dropdown-menu-content"]) {
+  max-width: min(480px, calc(100vw - 16px));
+}
+
+.tpl-menubar-content {
+  --menu-min: 220px;
+  max-width: calc(100vw - 16px);
+  transform-origin: var(--radix-menubar-content-transform-origin);
+  max-height: var(--radix-menubar-content-available-height);
+}
+
+[data-slot="select-content"] {
+  --menu-min: max(200px, var(--radix-select-trigger-width));
+  transform-origin: var(--radix-select-content-transform-origin);
+}
+
+/* Длинные меню прокручиваются и не выходят за границы окна (select прокручивает собственный viewport). */
+:is(.tpl-menubar-content, [data-slot="dropdown-menu-content"]) {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+:is(.tpl-menubar-content, [data-slot="dropdown-menu-content"])::-webkit-scrollbar { display: none; }
+
+[data-slot="dropdown-menu-content"] {
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+  max-height: var(--radix-dropdown-menu-content-available-height);
+}
+
+.hist-menu {
+  width: max-content;
+  min-width: min(220px, var(--radix-popper-available-width, 220px));
+  max-width: min(380px, var(--radix-popper-available-width, 380px));
+  max-height: min(320px, var(--radix-popper-available-height));
+  padding: 5px 0 0;
+  overflow: hidden;
+  transform-origin: var(--radix-popover-content-transform-origin);
+}
+
+/* ── Появление и закрытие ──
+   Меню и списки выезжают со сдвигом и лёгким масштабом (menu-pop-in / menu-pop-out), всплывающее окно истории — простое затухание. */
+:is(.tpl-menubar-content, [data-slot="dropdown-menu-content"], [data-slot="select-content"])[data-state="open"] { animation: menu-pop-in 160ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+:is(.tpl-menubar-content, [data-slot="dropdown-menu-content"], [data-slot="select-content"])[data-state="closed"] { animation: menu-pop-out 110ms ease-in both; }
+
+.hist-menu[data-state="open"] { animation: ui-fade-in var(--dur-2) var(--ease) both; }
+.hist-menu[data-state="closed"] { animation: ui-fade-out var(--dur-1) ease both; }
+
+/* ── Пункт меню ── */
+:is([data-slot="menubar-item"], [data-slot="dropdown-menu-item"]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--h-menu-item);
+  padding: 0 8px;
+  border-radius: var(--r-item);
+  color: var(--text);
+  font-size: var(--fs-md);
+  line-height: 1;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+:is([data-slot="dropdown-menu-item"]) {
+  white-space: nowrap;
+}
+
+:is([data-slot="menubar-item"], [data-slot="dropdown-menu-item"]) svg {
+  flex: none;
+  color: var(--muted);
+}
+
+:is([data-slot="menubar-item"], [data-slot="dropdown-menu-item"])[data-disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Стрелка подменю выравнивается по правому краю. */
+
+/* ── Подсветка: клавиатурный фокус и наведение (нейтральная --hover-solid) ── */
+:is([data-slot="menubar-item"], [data-slot="dropdown-menu-item"]):is(:focus, [data-highlighted]):not([data-variant="destructive"]) {
+  background: var(--hover-solid);
+  color: var(--text);
+}
+
+:is([data-slot="menubar-item"], [data-slot="dropdown-menu-item"]):is(:focus, [data-highlighted]):not([data-variant="destructive"]) svg { color: var(--text); }
+
+/* Открытый sub-trigger при фокусе внутри подменю получает подсветку слабее, чем пункт под курсором:
+   --fill-3 поверх --pop светлее --hover-solid, и иерархия была перевёрнута. */
+
+/* ── Деструктивные пункты ── */
+:is([data-slot="dropdown-menu-item"])[data-variant="destructive"],
+:is([data-slot="dropdown-menu-item"])[data-variant="destructive"] svg {
+  color: var(--danger);
+}
+
+:is([data-slot="dropdown-menu-item"])[data-variant="destructive"]:is(:focus, [data-highlighted]) {
+  background: var(--danger-bg-strong);
+}
+
+/* ── Сочетания клавиш ── */
+:is( [data-slot="dropdown-menu-shortcut"]) {
+  order: 2;
+  margin-left: auto;
+  padding-left: 24px;
+  color: var(--faint);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+/* ── Разделители ── */
+:is( [data-slot="dropdown-menu-separator"]) {
+  flex: none;
+  height: 1px;
+  margin: 4px 10px;
+  background: color-mix(in srgb, var(--mix-ink) 8%, var(--edge-surface));
+}
+
+/* ── .menu-item: кнопка встроенного меню; наведение нейтральное ── */
+
+.hist-menu [data-slot="command-item"] {
+  display: flex;
+  align-items: center;
+  /* Длинные подписи переносятся на следующую строку, а не прокручиваются: пункт растёт по высоте. */
+  height: auto;
+  min-height: var(--h-menu-item);
+  gap: 8px;
+  padding: 3px 8px;
+  border-radius: var(--r-item);
+  font-size: var(--fs-md);
+  color: var(--text);
+  cursor: pointer;
+}
+
+/* У пункта с сочетанием клавиш правый край занят подсказкой: галочка встаёт на место значка слева
+   и скрывает его, пока пункт отмечен. */
+
+.menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: var(--z-menu-inline);
+  min-width: 260px;
+  max-width: min(280px, calc(100vw - 16px));
+  padding: var(--sp-1);
+}
+
+.menu.up {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.menu.right { left: auto; right: 0; }
+
+.workspace {
+  -webkit-app-region: no-drag;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  gap: 0;
+  padding: 0;
+  overflow: visible;
+  background: var(--panel);
+  /* Открытие и закрытие боковой панели: одна длительность и одна кривая у всего, что меняет ширину
+     (панель, разделитель, зазор), иначе края редактора и панели расходятся во время движения. */
+  --sb-dur: 300ms;
+  --sb-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  transition: gap var(--sb-dur) var(--sb-ease);
+}
+
+.workspace.sb-drag,
+.workspace.sb-drag .sidebar,
+.workspace.sb-drag .sidebar + .resizer,
+.workspace.rp-drag .right-panel,
+.workspace.rp-drag .right-resizer {
+  transition: none;
+}
+
+/* Sidebar скрыт: слева у блока полный отступ от края окна (едет вместе с закрытием панели). */
+.workspace.sidebar-closed .editor { margin-left: var(--editor-gap); }
+
+/* Анимация боковых панелей (левой и правой).
+   Панель всегда сохраняет полную ширину (--sbw), поэтому её содержимое (включая кнопку «Очистить»)
+   не смещается и не сжимается.
+   При закрытии место в раскладке освобождается отрицательным margin-right, а панель одновременно
+   обрезается справа налево через clip-path: край панели перемещается вместе с краем редактора.
+   Правая панель делает то же самое зеркально. */
+
+.sidebar,
+.workspace > .right-panel {
+  clip-path: inset(0 0 0 0);
+  transition: width var(--sb-dur) var(--sb-ease),
+    margin-left var(--sb-dur) var(--sb-ease),
+    margin-right var(--sb-dur) var(--sb-ease),
+    clip-path var(--sb-dur) var(--sb-ease),
+    visibility 0s linear 0s;
+}
+
+.sidebar {
+  width: var(--sbw-fit);
+  min-width: 0;
+  flex: none;
+  align-self: stretch;
+  height: auto;
+  /* Список заходит под заголовок окна: растёт вверх на его высоту, содержимое начинается ниже заголовка. */
+  /* Сверху: список заходит под заголовок окна. Слева и снизу — отступ от края окна, как у основного блока (.editor).
+     Зазор до основного блока делится поровну: половина у sidebar справа, половина у блока слева, — так у обоих
+     есть свой отступ, а ручка ресайза (.resizer, между ними) стоит ровно посередине зазора. */
+  margin: calc(var(--titlebar-h) * -1) calc(var(--editor-gap) / 2) var(--editor-gap) var(--editor-gap);
+  max-height: calc(100% + var(--titlebar-h) - var(--editor-gap));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: calc(var(--titlebar-h) + 10px) 10px 0;
+  /* Область перетаскивания окна. Список лежит позже заголовка в дереве и унаследованным no-drag
+     вычитал бы её из заголовка; здесь он не задаёт область вовсе, и окно двигается за заголовок. */
+  -webkit-app-region: initial;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--panel);
+  /* Панели стыкуются без зазоров и скруглений. Разделительной линии нет: рамка прозрачная, ширина 1px сохранена,
+     чтобы раскладка и ручка ресайза (.resizer) остались на месте. */
+  border: 1px solid transparent;
+  border-width: 0 1px 0 0;
+  border-radius: 0;
+}
+
+.resizer {
+  transition: width var(--sb-dur) var(--sb-ease),
+    margin var(--sb-dur) var(--sb-ease),
+    opacity 160ms ease,
+    background-color 120ms ease;
+  flex: none;
+  width: 8px;
+  /* Короче блоков контента на радиус скругления: линия начинается и заканчивается там, где кончаются углы. */
+  margin: var(--r-panel) -4px calc(var(--editor-gap) + var(--r-panel));
+  position: relative;
+  /* выше заголовка окна, но ниже диалогов; no-drag, чтобы верх ручки не уходил в перетаскивание окна */
+  z-index: calc(var(--z-titlebar) + 1);
+  -webkit-app-region: no-drag;
+  cursor: col-resize;
+  border-radius: 0;
+  background: transparent;
+  touch-action: none;
+  user-select: none;
+}
+
+.workspace.sidebar-closed { gap: 0; }
+
+.workspace.sidebar-closed .sidebar {
+  margin-left: 0;
+  margin-right: calc(var(--sbw-fit) * -1);
+  clip-path: inset(0 100% 0 0);
+}
+
+.workspace > .right-panel.closed {
+  margin-right: 0;
+  margin-left: calc(var(--rpw-fit) * -1);
+  clip-path: inset(0 0 0 100%);
+}
+
+.workspace.sidebar-closed .sidebar,
+.workspace > .right-panel.closed {
+  visibility: hidden;
+  pointer-events: none;
+  /* Свойство visibility отключается только после завершения анимации. */
+  transition:
+    width var(--sb-dur) var(--sb-ease),
+    margin-left var(--sb-dur) var(--sb-ease),
+    margin-right var(--sb-dur) var(--sb-ease),
+    clip-path var(--sb-dur) var(--sb-ease),
+    visibility 0s linear var(--sb-dur);
+}
+
+/* Содержимое панели не просто обрезается краем, а уезжает влево и гаснет, при открытии возвращается с нарастающей задержкой. */
+
+.workspace.sidebar-closed .sidebar > .sidebar-search {
+  opacity: 0;
+  translate: -16px 0;
+  transition-delay: 0s;
+}
+
+.workspace.sidebar-closed .sidebar + .resizer,
+.workspace > .resizer.right-closed {
+  width: 0;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Подсветка при наведении, фокусе с клавиатуры и перетаскивании: полоса 4px по центру ручки на всю высоту блоков контента,
+   концы скруглены. Плавно и с небольшой задержкой при наведении, чтобы не мигала при случайном проходе курсора. */
+.resizer::after {
+  content: "";
+  position: absolute;
+  inset: 0 2px;
+  border-radius: 2px;
+  background: var(--link);
+  opacity: 0;
+  transition: opacity 140ms ease;
+  pointer-events: none;
+}
+
+.resizer:hover::after { opacity: 0.7; transition-delay: 120ms; }
+.resizer:focus-visible::after,
+.workspace.sb-drag .sidebar + .resizer::after,
+.workspace.rp-drag .right-resizer::after { opacity: 1; transition-delay: 0s; }
+
+.resizer:focus-visible { outline: none; }
+
+.editor {
+  position: relative;
+  min-width: 0;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  /* Основной блок — карточка: скругление и отступ от краёв окна, фон --bg на подложке --panel (.workspace).
+     Рамка прозрачная, 1px сохранён ради неизменной раскладки. */
+  border: 1px solid transparent;
+  border-width: 1px 0 0;
+  /* Слева половина зазора до sidebar (вторая половина — у sidebar справа); если sidebar скрыт — полный отступ. */
+  margin: 0 var(--editor-gap) var(--editor-gap) calc(var(--editor-gap) / 2);
+  border-radius: var(--r-panel);
+  background: var(--bg);
+  transition: margin-left var(--sb-dur) var(--sb-ease), margin-right var(--sb-dur) var(--sb-ease);
+  container: editor / inline-size;
+  /* Масштабирование по высоте: от 520px до 700px. */
+  --fx-top: clamp(44px, calc(44px + (100cqh - 520px) * 0.0667), 56px);
+  /* Стрелки счётчиков уменьшаются до нуля при ширине от 435px до 380px. */
+  --fx-pad-x: clamp(12px, calc(12px + (100vw - 760px) * 0.0333), 16px);
+}

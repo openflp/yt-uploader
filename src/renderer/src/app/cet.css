@@ -1,0 +1,181 @@
+/* ════════════════════════════════════════════════════════════════
+   cet.css — стили custom-electron-titlebar
+   В файле оставлены заголовок окна, иконка, кнопки окна и контейнер.
+   Меню и название окна отображает приложение (см. styles.css), поэтому правила .cet-menubar*,
+   .cet-title*, .cet-action-*, светлая тема и ссылки на них удалены.
+   Подключение: @import "./cet.css" layer(vendor);
+   ════════════════════════════════════════════════════════════════ */
+/* Стили, поставляемые с custom-electron-titlebar. Вынесены в отдельный файл, чтобы в рабочей сборке
+   политика CSP не требовала unsafe-inline. */
+
+/* Сброс внешних отступов и прокрутки документа. */
+body {
+  margin: 0 !important;
+  overflow: hidden !important;
+}
+
+/* Заголовок окна (titlebar) */
+
+.cet-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  font-size: var(--cet-font-size, 13px);
+  font-family: var(--cet-font-family, Arial, Helvetica, sans-serif);
+  box-sizing: border-box;
+  padding: 0 16px;
+  overflow: hidden;
+  -webkit-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  zoom: 1;
+  width: 100%;
+  height: 31px;
+  line-height: 31px;
+  z-index: var(--z-titlebar, 99999);
+}
+
+.cet-titlebar *,
+.cet-titlebar *::before,
+.cet-titlebar *::after {
+  box-sizing: border-box;
+}
+
+.cet-titlebar.cet-windows,
+.cet-titlebar.cet-linux,
+.cet-titlebar.cet-freebsd {
+  padding: 0;
+  height: 30px;
+  line-height: 30px;
+  justify-content: left;
+  overflow: visible;
+}
+
+/* Инверсия порядка элементов (inverted) */
+
+.cet-titlebar.cet-inverted {
+  flex-direction: row-reverse;
+}
+
+/* Кнопки окна в начале строки (first-buttons) */
+
+.cet-titlebar.cet-first-buttons .cet-window-controls {
+  order: -1;
+  margin: 0 5px 0 0;
+}
+
+.cet-titlebar.cet-inverted .cet-window-controls {
+  flex-direction: row-reverse;
+  margin: 0 5px 0 0;
+}
+
+/* Тень (shadow) */
+
+.cet-titlebar.cet-shadow {
+  box-shadow: 0 2px 1px -1px rgb(0, 0, 0, 0.2), 0 1px 1px 0 rgb(0, 0, 0, 0.14), 0 1px 3px 0 rgb(0, 0, 0, 0.12);
+}
+
+/* Область перетаскивания окна (drag region) */
+
+.cet-drag-region {
+  top: 0;
+  left: 0;
+  display: block;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  -webkit-app-region: drag;
+}
+
+/* Иконка приложения (icon) */
+
+.cet-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 30px;
+  z-index: var(--z-sticky, 10);
+  overflow: hidden;
+}
+
+/* Кнопки управления окном (window controls) */
+
+.cet-window-controls {
+  display: flex;
+  flex-grow: 0;
+  flex-shrink: 0;
+  text-align: center;
+  position: relative;
+  z-index: var(--z-sticky, 10);
+  -webkit-app-region: no-drag;
+  height: 30px;
+  font-family: initial !important;
+  margin-left: auto;
+}
+
+.cet-control-icon {
+  width: 2.85rem;
+}
+
+.cet-control-icon:not(.inactive):hover {
+  background-color: var(--line);
+}
+
+.cet-control-icon.inactive svg {
+  opacity: 0.4;
+}
+
+.cet-control-icon svg {
+  width: 10px;
+  height: -webkit-fill-available;
+  fill: var(--text, #ffffff);
+  display: initial;
+  vertical-align: unset;
+}
+
+.cet-control-close:not(.inactive):hover {
+  background-color: var(--win-close, rgb(64 64 64 / 90%));
+}
+
+.cet-control-close:not(.inactive):hover svg {
+  fill: #ffffff;
+}
+
+/* Границы изменения размера окна (resizer) */
+
+.cet-resizer {
+  -webkit-app-region: no-drag;
+  position: absolute;
+}
+
+.cet-resizer.left {
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 100%;
+}
+
+.cet-resizer.top {
+  top: 0;
+  width: 100%;
+  height: 6px;
+}
+
+/* Контейнер содержимого (container) */
+
+.cet-container {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: auto;
+  z-index: 1;
+}

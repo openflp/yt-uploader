@@ -1,0 +1,42 @@
+/* ════════════════════════════════════════════════════════════════
+   РЕДАКТОР: страница, вкладки и кнопки
+   Контейнер страницы, полоса вкладок, флажки, базовые стили кнопок .btn.
+   ════════════════════════════════════════════════════════════════ */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  white-space: nowrap;
+  height: var(--btn-h);
+  border: 1px solid var(--field-line);
+  background: var(--card);
+  color: var(--text);
+  padding: 0 14px;
+  border-radius: var(--r-btn);
+
+  --btn-h: 28px;
+  --btn-icon: 16px;   /* иконки — 16px (родная сетка Codicons), иначе размываются */
+  --btn-pad: 14px;
+  --btn-pad-icon: 10px;
+  gap: 6px;
+  padding-inline: var(--btn-pad);
+  min-width: max-content;
+}
+
+.btn:hover { background: var(--hover-solid); }
+
+.btn.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: var(--fw-semibold);
+  padding: 0 16px;
+
+  --btn-pad: 16px;
+  --btn-pad-icon: 12px;
+  padding-inline: var(--btn-pad);
+}
+
+.btn.primary:hover { background: var(--accent-hover); }

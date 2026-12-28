@@ -1,0 +1,162 @@
+/* ════════════════════════════════════════════════════════════════
+   ПОНИЖЕНИЕ АНИМАЦИИ (prefers-reduced-motion)
+   Единый блок вместо трёх частичных.
+   Анимации не отключаются полностью (длительность 0.01ms), чтобы события animationend и transitionend
+   по-прежнему срабатывали: от них зависит размонтирование элементов Radix.
+   ════════════════════════════════════════════════════════════════ */
+
+/* stylelint-disable declaration-no-important */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+
+  /* Индикаторы загрузки сохраняют анимацию, но замедленную. */
+  .st-spin {
+    animation-duration: 1.6s !important;
+    animation-iteration-count: infinite !important;
+  }
+
+  /* Тень по краю привязана к прокрутке, а не ко времени, поэтому требует duration: auto. */
+  .hist-value,
+.st-head-title,
+.st-name {
+    animation-duration: auto !important;
+  }
+
+  /* Появление и скрытие трека и тоста выполняются без анимации. */
+
+  [data-slot="toast-bar"] { animation: none; }
+
+}
+/* stylelint-enable declaration-no-important */
+
+/* ════════════════════════════════════════════════════════════════
+   KBD НА ВЫБРАННОМ ФОНЕ
+   Выбранный (серый) фон: клавиши цветом текста, чтобы читались в обеих темах.
+   ════════════════════════════════════════════════════════════════ */
+
+:is(.tpl-menubar-content [data-slot="menubar-item"]:focus, .tpl-menubar-content [data-slot="menubar-item"][data-highlighted], [data-slot="dropdown-menu-item"]:focus:not([data-variant="destructive"]), [data-slot="dropdown-menu-item"][data-highlighted]:not([data-variant="destructive"]), [data-slot="command-item"][data-selected="true"], [cmdk-item][data-selected="true"], .hist-menu [data-slot="command-item"][data-selected="true"], .command-glass [cmdk-item][data-selected="true"], .command-glass .cmd-row[data-selected="true"]) {
+  --kbd-bg: var(--fill-3);
+}
+
+:is(.tpl-menubar-content [data-slot="menubar-item"]:focus, .tpl-menubar-content [data-slot="menubar-item"][data-highlighted], [data-slot="dropdown-menu-item"]:focus:not([data-variant="destructive"]), [data-slot="dropdown-menu-item"][data-highlighted]:not([data-variant="destructive"]), [data-slot="command-item"][data-selected="true"], [cmdk-item][data-selected="true"], .hist-menu [data-slot="command-item"][data-selected="true"], .command-glass [cmdk-item][data-selected="true"], .command-glass .cmd-row[data-selected="true"]) :is(kbd, [data-slot="kbd"], [data-slot="kbd-group"]) {
+  color: var(--text);
+  opacity: 1;
+}
+
+/* Текстовое сочетание клавиш в command без kbd также отображается светлым цветом на выбранном фоне. */
+
+:is(
+  [data-slot="command-item"][data-selected="true"],
+  [cmdk-item][data-selected="true"]
+) [data-slot="command-shortcut"] {
+  color: var(--text-2);
+}
+
+/* Акцентный фон (палитра команд, выбранный файл): клавиши и сочетания светлые. Блок стоит после серого
+   и перекрывает его для строк палитры. */
+:is(.command-glass [cmdk-item][data-selected="true"], .command-glass .cmd-row[data-selected="true"]) {
+  --kbd-bg: var(--on-accent-fill);
+}
+
+:is(.command-glass [cmdk-item][data-selected="true"], .command-glass .cmd-row[data-selected="true"])
+  :is(kbd, [data-slot="kbd"], [data-slot="kbd-group"]) {
+  color: var(--on-accent);
+}
+
+.command-glass [cmdk-item][data-selected="true"] [data-slot="command-shortcut"] { color: var(--on-accent-2); }
+
+/* ════════════════════════════════════════════════════════════════
+   MENUBAR / DROPDOWN / CONTEXT: общие уточнения
+   ════════════════════════════════════════════════════════════════ */
+
+/* 7. Триггеры в заголовке окна: индикация клавиатурного фокуса.
+   Фокус и состояния hover/open использовали один и тот же фон, что не позволяло их различить.
+   Кольцо фокуса рисуется внутри элемента (inset), так как контейнеры menubar и menu-host
+   с overflow: hidden обрезали бы обычный outline. */
+
+.tpl-titlebar-menubar [data-slot="menubar-trigger"]:focus-visible {
+  outline: none;
+  background: var(--fill-3);
+  box-shadow: var(--focus-inset);
+}
+
+.tpl-titlebar-menubar .tpl-menu-overflow:focus-visible { color: var(--text); }
+
+/* ════════════════════════════════════════════════════════════════
+   MENUBAR / DROPDOWN / CONTEXT: фокус
+   ════════════════════════════════════════════════════════════════ */
+
+/* 12. Режим повышенной контрастности: система отключает заливки,
+   поэтому фокус обозначается контуром системного цвета. */
+
+@media (forced-colors: active) {
+  :is(.tpl-menubar-content, [data-slot="dropdown-menu-content"]) [role^="menuitem"]:is(:focus, [data-highlighted]) {
+    outline: 2px solid Highlight;
+    outline-offset: var(--focus-offset-in);
+  }
+
+  .tpl-titlebar-menubar [data-slot="menubar-trigger"]:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: var(--focus-offset-in);
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   COMMAND: плавное закрытие
+   Длительность 260 мс: быстрый старт и продолжительное затухание, сжатие почти незаметно;
+   подложка гаснет несколько дольше окна.
+   ════════════════════════════════════════════════════════════════ */
+
+@keyframes cmd-dissolve {
+  from { opacity: 1; scale: 1; }
+  to { opacity: 0; scale: 0.985; }
+}
+
+[data-slot="dialog-overlay"].scrim-command[data-state="closed"] {
+  animation: ui-fade-out 300ms var(--ease-panel) both;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   ЗАГОЛОВОК ОКНА: перетаскивание
+   Окно можно перетаскивать за любое свободное место левой части.
+   Область перетаскивания формируется объединением drag-прямоугольников за вычетом no-drag в порядке DOM:
+   интерактивными остаются только пункты меню, а остальные элементы левой колонки
+   (иконка с отступом, зазор, поля вокруг меню, свободная часть menubar) явно помечены как drag.
+   ════════════════════════════════════════════════════════════════ */
+
+#tpl-titlebar-left,
+#tpl-titlebar-left .cet-icon,
+#tpl-titlebar-left .cet-icon img,
+#tpl-titlebar-menu-host,
+.tpl-titlebar-menubar {
+  -webkit-app-region: drag;
+}
+
+/* Иконку и другие картинки заголовка нельзя «вытащить» зажатием: нативный drag изображения отключён.
+   pointer-events: none отдаёт нажатие контейнеру с drag, поэтому за иконку окно тоже тянется. */
+
+.cet-titlebar img,
+.cet-titlebar svg,
+.cet-titlebar a {
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#tpl-titlebar-left .cet-icon img { pointer-events: none; }
+
+.tpl-titlebar-menubar.is-icon { width: auto; }
+
+/* Пункты меню — единственные элементы левой колонки, принимающие клики. */
+
+.tpl-titlebar-menubar [data-slot="menubar-trigger"]:not([aria-hidden="true"]) {
+  -webkit-app-region: no-drag;
+}
