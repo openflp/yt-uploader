@@ -1,4 +1,8 @@
-# Тесты (ещё не настроены)
+# Тесты
+
+- `npm test`: Vitest, `tests/unit`.
+- `npm run test:e2e`: сборка и Playwright, `tests/e2e`. Без экрана на Linux: `xvfb-run -a npm run test:e2e`; `chrome-sandbox` должен быть root с правами 4755.
+- Playwright по умолчанию эмулирует светлую тему: для проверки тёмной запускать с `colorScheme: null`.
 
 - **Unit, Vitest:** чистая логика: очередь и переходы, расчёт квоты, проверка IPC-входа, разбор JSON, определение Shorts, разрешения плагинов.
 - **E2E, Playwright (`_electron`):** первый запуск, вход, загрузка, редактирование, переключение аккаунтов, drag and drop.

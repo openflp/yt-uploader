@@ -1,7 +1,8 @@
 # CI, сборка, обновления
 
-## CI (`.github/workflows`, ещё нет)
-- PR: `npm ci`, typecheck, lint:css, unit, e2e, audit.
+## CI (`.github/workflows/ci.yml`)
+- PR и push в `main`, три ОС: `npm ci`, typecheck, lint:css, lint:consistency, unit, audit, сборка, e2e.
+- Релиза по тегу ещё нет (этап 6).
 - Тег `v*` (совпадает с версией в package.json): матрица и черновик релиза с SHA-256.
 
 | Платформа | Пакеты |
@@ -18,4 +19,5 @@
 - Настройки и очередь пишутся атомарно, схема версионируется, перед миграцией копия.
 - Проверить отключение питания на каждом этапе: заранее это не гарантируется.
 - **macOS:** автообновление требует подписи Developer ID и notarization; нынешняя ad-hoc (`identity: "-"`) не подойдёт. **Windows:** без подписи будет SmartScreen. **Linux:** автообновление для AppImage; для пакетов уведомлять.
-- До релиза заменить `appId: com.apptemplate.app`, `your-org`, `User-Agent: AppTemplate`.
+- `appId: io.github.openflp.ytuploader` после первого релиза не менять: по нему ОС узнаёт приложение.
+- Пока репозиторий закрыт, проверка обновлений не видит релизы: GitHub отвечает 404 на запросы без токена.

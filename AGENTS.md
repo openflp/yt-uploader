@@ -21,4 +21,4 @@ YT Uploader: desktop-клиент YouTube на Electron + React + TypeScript. Ч
 Полные правила единообразия: `docs/CONSISTENCY.md`.
 
 ## Готово, когда
-`npm run typecheck`, `npm run lint:css` и `npm run lint:consistency` проходят (после появления тестов также `npm test`), добавлены тесты на новую логику, документы обновлены. Если что-то не запускалось, прямо сказать об этом.
+`npm run typecheck`, `npm run lint:css`, `npm run lint:consistency` и `npm test` проходят, добавлены тесты на новую логику, документы обновлены. Если что-то не запускалось, прямо сказать об этом.

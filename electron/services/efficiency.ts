@@ -2,6 +2,7 @@
 // Включается для процессов приложения, пока окно свёрнуто или скрыто и ничего не звучит.
 import { createRequire } from 'node:module'
 import { getPriority, constants, release, setPriority } from 'node:os'
+import { log } from './log'
 
 const PROCESS_SET_INFORMATION = 0x0200
 const PROCESS_POWER_THROTTLING = 4 // PROCESS_INFORMATION_CLASS::ProcessPowerThrottling
@@ -59,7 +60,7 @@ export function createEfficiency(list: () => readonly ProcessInfo[], load: () =>
             priority.set(pid, constants.priority.PRIORITY_LOW)
             saved.set(pid, before)
           } catch (error) {
-            console.error(error) // процесс мог уже завершиться
+            log.error(error) // процесс мог уже завершиться
           }
         }
       } else {
@@ -70,13 +71,13 @@ export function createEfficiency(list: () => readonly ProcessInfo[], load: () =>
             throttle?.(pid, false)
             priority.set(pid, before)
           } catch (error) {
-            console.error(error)
+            log.error(error)
           }
         }
         saved.clear()
       }
     } catch (error) {
-      console.error('Efficiency mode unavailable', error)
+      log.error('Efficiency mode unavailable', error)
     }
   }
 }

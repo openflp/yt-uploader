@@ -26,6 +26,8 @@ yarn-error.log*
 pnpm-debug.log*
 .eslintcache
 coverage/
+test-results/
+playwright-report/
 
 
 # Editors and OS

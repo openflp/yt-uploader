@@ -1,7 +1,22 @@
+import type { LocaleId } from '@shared/i18n'
 import { releasePageUrl } from '@shared/update'
 import { ISSUES_URL, RELEASES_URL, REPOSITORY_URL, UI_SCALES, type AppSettings } from '@shared/types'
 
 export class InputError extends Error {}
+
+export function assertNone(value: unknown): void {
+  if (value !== undefined) throw new InputError('Лишние данные')
+}
+
+export function assertBoolean(value: unknown): boolean {
+  if (typeof value !== 'boolean') throw new InputError('Некорректное значение')
+  return value
+}
+
+export function assertLocale(value: unknown): LocaleId {
+  if (value !== 'ru' && value !== 'en') throw new InputError('Некорректный язык')
+  return value
+}
 
 export function assertRepositoryUrl(value: unknown): string {
   if (value !== REPOSITORY_URL) throw new InputError('Некорректная ссылка')
@@ -20,7 +35,7 @@ export function assertReleaseTag(value: unknown): string {
   return url
 }
 
-const ISSUES_PATH = '/your-org/app-template/issues/new'
+const ISSUES_PATH = new URL(ISSUES_URL).pathname
 
 export function issueReportUrl(value: unknown, title: string): string {
   const url = new URL(ISSUES_URL)

@@ -12,7 +12,9 @@ import { createEfficiency, supportsEfficiency } from '../services/efficiency'
 import { readAppSettings, readBounds, writeAppSettings, writeBounds } from '../services/settings'
 import { restoreWindow } from '../services/window-state'
 import { fetchVersions } from '../services/updates'
-import { assertAppSettings, assertCloseConfirm, assertReleaseTag, assertReleasesUrl, assertRepositoryUrl, assertTextExport, issueReportUrl } from '../services/validate'
+import { createIpcHandle, isTrustedSender, type AppPage } from '../services/ipc'
+import { log } from '../services/log'
+import { assertAppSettings, assertBoolean, assertCloseConfirm, assertLocale, assertNone, assertReleaseTag, assertReleasesUrl, assertRepositoryUrl, assertTextExport, issueReportUrl } from '../services/validate'
 
 const here = dirname(fileURLToPath(import.meta.url))
 
@@ -49,7 +51,7 @@ try {
   hardwareLive = startup.hardwareAcceleration
   lowMemoryLive = startup.lowMemory
 } catch (error) {
-  console.error(error)
+  log.error(error)
 }
 if (!hardwareLive) app.disableHardwareAcceleration()
 if (lowMemoryLive) {
@@ -67,7 +69,11 @@ function rememberBounds(): void {
   const bounds = win.getNormalBounds()
   // у свёрнутого окна isMaximized() даёт false, поэтому берём состояние, в котором его свернули
   const maximized = win.isMinimized() ? windowMaximized : win.isMaximized()
-  writeBounds({ ...bounds, maximized })
+  try {
+    writeBounds({ ...bounds, maximized })
+  } catch (error) {
+    log.error(error) // не мешать закрытию окна
+  }
 }
 
 function windowColors() {
@@ -102,7 +108,7 @@ function applyLiveSettings(settings: AppSettings): void {
   try {
     app.setLoginItemSettings({ openAtLogin: false })
   } catch (error) {
-    console.error(error)
+    log.error(error)
   }
   session.defaultSession.setSpellCheckerEnabled(false)
   if (!win) return
@@ -226,8 +232,8 @@ function installCsp(): void {
 
 // Без окна процесс бесполезен и держит блокировку второго экземпляра: показываем причину и выходим.
 function failStartup(error: unknown): void {
-  console.error('Window failed', error)
-  dialog.showErrorBox('Video Studio', error instanceof Error ? (error.stack ?? error.message) : String(error))
+  log.error('Window failed', error)
+  dialog.showErrorBox('YT Uploader', error instanceof Error ? (error.stack ?? error.message) : String(error))
   win?.destroy()
   app.exit(1)
 }
@@ -300,7 +306,7 @@ async function createWindow(): Promise<void> {
     await attachTitlebar(win, overlayColors)
     applyScale(appSettings.uiScale)
   } catch (error) {
-    console.error('Titlebar failed', error)
+    log.error('Titlebar failed', error)
   }
   // Разворачиваем прямо перед показом: maximize() сам показывает окно, и до отрисовки оно было бы пустым.
   win.once('ready-to-show', () => {
@@ -380,9 +386,18 @@ async function createWindow(): Promise<void> {
   })
 }
 
+function appPage(): AppPage {
+  return { devUrl: app.isPackaged ? undefined : process.env.ELECTRON_RENDERER_URL, indexFile: join(here, '../renderer/index.html') }
+}
+
+function settingsSnapshot(settings: AppSettings) {
+  return { settings, hardwareAccelerationLive: hardwareLive, lowMemoryLive, efficiencySupported: supportsEfficiency() }
+}
+
 function registerIpc(): void {
-  ipcMain.handle(IPC.saveText, async (_event, payload: unknown) => {
-    const file = assertTextExport(payload)
+  const handle = createIpcHandle(ipcMain, (event) => isTrustedSender(event, win?.webContents, appPage()))
+
+  handle(IPC.saveText, assertTextExport, async (file) => {
     const result = await dialog.showSaveDialog(win!, {
       title: L().dialogExport,
       defaultPath: file.name,
@@ -393,39 +408,25 @@ function registerIpc(): void {
     return true
   })
 
-  ipcMain.handle(IPC.openRepository, async (_event, payload: unknown) => {
-    await shell.openExternal(assertRepositoryUrl(payload))
-  })
+  handle(IPC.openRepository, assertRepositoryUrl, (url) => shell.openExternal(url))
+  handle(IPC.openReleases, assertReleasesUrl, (url) => shell.openExternal(url))
+  handle(IPC.openRelease, assertReleaseTag, (url) => shell.openExternal(url))
+  handle(IPC.openIssues, (value) => issueReportUrl(value, L().crashTitle), (url) => shell.openExternal(url))
 
-  ipcMain.handle(IPC.openReleases, async (_event, payload: unknown) => {
-    await shell.openExternal(assertReleasesUrl(payload))
-  })
+  handle(IPC.appVersion, assertNone, () => app.getVersion())
+  handle(IPC.checkUpdates, assertNone, async () => ({ current: app.getVersion(), versions: await fetchVersions() }))
 
-  ipcMain.handle(IPC.openRelease, async (_event, payload: unknown) => {
-    await shell.openExternal(assertReleaseTag(payload))
-  })
-
-  ipcMain.handle(IPC.appVersion, () => app.getVersion())
-
-  ipcMain.handle(IPC.checkUpdates, async () => ({ current: app.getVersion(), versions: await fetchVersions() }))
-
-  ipcMain.handle(IPC.openIssues, async (_event, payload: unknown) => {
-    await shell.openExternal(issueReportUrl(payload, L().crashTitle))
-  })
-
-  ipcMain.handle(IPC.reloadWindow, (event) => {
+  handle(IPC.reloadWindow, assertNone, (_input, event) => {
     if (!event.sender.isDestroyed()) event.sender.reload()
   })
 
-  ipcMain.handle(IPC.setFullScreen, (_event, on: unknown) => {
-    if (typeof on !== 'boolean') throw new Error('Некорректное значение')
+  handle(IPC.setFullScreen, assertBoolean, (on) => {
     win?.setFullScreen(on)
     return win?.isFullScreen() ?? false
   })
-  ipcMain.handle(IPC.isFullScreen, () => win?.isFullScreen() ?? false)
+  handle(IPC.isFullScreen, assertNone, () => win?.isFullScreen() ?? false)
 
-  ipcMain.handle(IPC.closeConfirm, async (_event, payload: unknown) => {
-    assertCloseConfirm(payload)
+  handle(IPC.closeConfirm, assertCloseConfirm, () => {
     allowClose = true
     if (pendingQuit) {
       pendingQuit = false
@@ -433,17 +434,17 @@ function registerIpc(): void {
     } else win?.close()
   })
 
-  ipcMain.handle(IPC.setLocale, (_event, payload: unknown) => {
-    locale = payload === 'ru' ? 'ru' : 'en'
+  handle(IPC.setLocale, assertLocale, (next) => {
+    locale = next
     buildMenu()
   })
-  ipcMain.handle(IPC.getAppSettings, () => ({ settings: readAppSettings(), hardwareAccelerationLive: hardwareLive, lowMemoryLive, efficiencySupported: supportsEfficiency() }))
-  ipcMain.handle(IPC.setAppSettings, (_event, payload: unknown) => {
-    const settings = writeAppSettings(assertAppSettings(payload))
+  handle(IPC.getAppSettings, assertNone, () => settingsSnapshot(readAppSettings()))
+  handle(IPC.setAppSettings, assertAppSettings, (patch) => {
+    const settings = writeAppSettings(patch)
     applyLiveSettings(settings)
-    return { settings, hardwareAccelerationLive: hardwareLive, lowMemoryLive, efficiencySupported: supportsEfficiency() }
+    return settingsSnapshot(settings)
   })
-  ipcMain.handle(IPC.loadLanguagePack, async () => {
+  handle(IPC.loadLanguagePack, assertNone, async () => {
     const picked = await dialog.showOpenDialog({
       title: L().settingsPackLoad,
       filters: [{ name: 'JSON', extensions: ['json'] }],

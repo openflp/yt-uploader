@@ -17,5 +17,5 @@
       "@shared/*": ["./shared/*"]
     }
   },
-  "include": ["src", "electron", "shared", "electron.vite.config.ts", "vitest.config.ts"]
+  "include": ["src", "electron", "shared", "electron.vite.config.ts", "vitest.config.ts", "playwright.config.ts", "tests"]
 }

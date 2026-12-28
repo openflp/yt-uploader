@@ -1,33 +1,40 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { AppApi } from '../../src/renderer/src/shared/api/window'
 import { initCustomTitlebar, launchLocale } from './titlebar'
-import type { LanguagePack } from '@shared/language-pack'
-import type { ReleaseInfo } from '@shared/update'
-import { IPC, RELEASES_URL, REPOSITORY_URL, type AppSettings, type AppSettingsSnapshot, type MenuCommand } from '@shared/types'
+import type { LocaleId } from '@shared/i18n'
+import { IPC, RELEASES_URL, REPOSITORY_URL, type AppSettings, type AppSettingsSnapshot, type IpcChannel, type IpcContract, type MenuCommand } from '@shared/types'
+
+function invoke<C extends IpcChannel>(
+  channel: C,
+  ...args: IpcContract[C]['arg'] extends void ? [] : [IpcContract[C]['arg']]
+): Promise<IpcContract[C]['result']> {
+  return ipcRenderer.invoke(channel, ...args)
+}
 
 const api = {
   platform: process.platform,
   // Язык из установщика (null, если не выбран): renderer берёт его, пока пользователь сам не переключил язык.
   installLocale: launchLocale(),
-  saveText: (file: { text: string; name: string }): Promise<boolean> => ipcRenderer.invoke(IPC.saveText, file),
-  openRepository: (): Promise<void> => ipcRenderer.invoke(IPC.openRepository, REPOSITORY_URL),
-  openReleases: (): Promise<void> => ipcRenderer.invoke(IPC.openReleases, RELEASES_URL),
-  openRelease: (tag: string): Promise<void> => ipcRenderer.invoke(IPC.openRelease, tag),
-  appVersion: (): Promise<string> => ipcRenderer.invoke(IPC.appVersion),
-  checkUpdates: (): Promise<{ current: string; versions: ReleaseInfo[] }> => ipcRenderer.invoke(IPC.checkUpdates),
-  openIssues: (details: string): Promise<void> => ipcRenderer.invoke(IPC.openIssues, details),
-  reloadWindow: (): Promise<void> => ipcRenderer.invoke(IPC.reloadWindow),
-  setFullScreen: (on: boolean): Promise<boolean> => ipcRenderer.invoke(IPC.setFullScreen, on),
-  isFullScreen: (): Promise<boolean> => ipcRenderer.invoke(IPC.isFullScreen),
+  saveText: (file: { text: string; name: string }) => invoke(IPC.saveText, file),
+  openRepository: () => invoke(IPC.openRepository, REPOSITORY_URL),
+  openReleases: () => invoke(IPC.openReleases, RELEASES_URL),
+  openRelease: (tag: string) => invoke(IPC.openRelease, tag),
+  appVersion: () => invoke(IPC.appVersion),
+  checkUpdates: () => invoke(IPC.checkUpdates),
+  openIssues: (details: string) => invoke(IPC.openIssues, details),
+  reloadWindow: () => invoke(IPC.reloadWindow),
+  setFullScreen: (on: boolean) => invoke(IPC.setFullScreen, on),
+  isFullScreen: () => invoke(IPC.isFullScreen),
   onFullScreen: (callback: (on: boolean) => void): (() => void) => {
     const listener = (_event: unknown, on: boolean) => callback(on === true)
     ipcRenderer.on(IPC.fullScreenChanged, listener)
     return () => ipcRenderer.removeListener(IPC.fullScreenChanged, listener)
   },
-  setLocale: (locale: 'ru' | 'en'): Promise<void> => ipcRenderer.invoke(IPC.setLocale, locale),
-  getAppSettings: (): Promise<AppSettingsSnapshot> => ipcRenderer.invoke(IPC.getAppSettings),
-  setAppSettings: (patch: Partial<AppSettings>): Promise<AppSettingsSnapshot> => ipcRenderer.invoke(IPC.setAppSettings, patch),
-  loadLanguagePack: (): Promise<LanguagePack | null> => ipcRenderer.invoke(IPC.loadLanguagePack),
-  confirmClose: (): Promise<void> => ipcRenderer.invoke(IPC.closeConfirm, true),
+  setLocale: (locale: LocaleId) => invoke(IPC.setLocale, locale),
+  getAppSettings: () => invoke(IPC.getAppSettings),
+  setAppSettings: (patch: Partial<AppSettings>) => invoke(IPC.setAppSettings, patch),
+  loadLanguagePack: () => invoke(IPC.loadLanguagePack),
+  confirmClose: () => invoke(IPC.closeConfirm, true),
   onCloseQuery: (callback: () => void): (() => void) => {
     const listener = () => callback()
     ipcRenderer.on(IPC.closeQuery, listener)
@@ -40,7 +47,7 @@ const api = {
   }
 }
 
-contextBridge.exposeInMainWorld('appApi', api)
+contextBridge.exposeInMainWorld('appApi', api satisfies AppApi)
 
 // Перетаскивание не используется: без этого брошенный в окно файл открылся бы вместо приложения.
 window.addEventListener('dragover', (event) => event.preventDefault())

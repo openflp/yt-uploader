@@ -1,3 +1,7 @@
+import type { LocaleId } from './i18n'
+import type { LanguagePack } from './language-pack'
+import type { ReleaseInfo } from './update'
+
 export type MenuCommand =
   | 'about'
   | 'helpShortcuts'
@@ -47,9 +51,11 @@ export interface AppSettingsSnapshot {
   efficiencySupported: boolean
 }
 
-export const REPOSITORY_URL = 'https://github.com/your-org/app-template'
-export const RELEASES_URL = 'https://github.com/your-org/app-template/releases'
-export const ISSUES_URL = 'https://github.com/your-org/app-template/issues/new'
+/** Репозиторий на GitHub: из него собраны все ссылки и адреса проверки обновлений. */
+export const REPOSITORY = 'openflp/yt-uploader'
+export const REPOSITORY_URL = `https://github.com/${REPOSITORY}`
+export const RELEASES_URL = `${REPOSITORY_URL}/releases`
+export const ISSUES_URL = `${REPOSITORY_URL}/issues/new`
 
 export const IPC = {
   saveText: 'text:save',
@@ -71,3 +77,26 @@ export const IPC = {
   closeConfirm: 'window:close-confirm',
   menu: 'menu:command'
 } as const
+
+type Call<Arg, Result> = { arg: Arg; result: Result }
+
+/** Аргумент и ответ каждого канала renderer → main. Этими типами связаны preload и main. */
+export interface IpcContract {
+  [IPC.saveText]: Call<{ text: string; name: string }, boolean>
+  [IPC.openRepository]: Call<string, void>
+  [IPC.openReleases]: Call<string, void>
+  [IPC.openRelease]: Call<string, void>
+  [IPC.openIssues]: Call<string, void>
+  [IPC.reloadWindow]: Call<void, void>
+  [IPC.setFullScreen]: Call<boolean, boolean>
+  [IPC.isFullScreen]: Call<void, boolean>
+  [IPC.setLocale]: Call<LocaleId, void>
+  [IPC.appVersion]: Call<void, string>
+  [IPC.checkUpdates]: Call<void, { current: string; versions: ReleaseInfo[] }>
+  [IPC.getAppSettings]: Call<void, AppSettingsSnapshot>
+  [IPC.setAppSettings]: Call<Partial<AppSettings>, AppSettingsSnapshot>
+  [IPC.loadLanguagePack]: Call<void, LanguagePack | null>
+  [IPC.closeConfirm]: Call<true, void>
+}
+
+export type IpcChannel = keyof IpcContract

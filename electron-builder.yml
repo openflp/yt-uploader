@@ -1,4 +1,4 @@
-appId: com.apptemplate.app
+appId: io.github.openflp.ytuploader
 productName: YT Uploader
 directories:
   output: release

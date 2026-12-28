@@ -1,8 +1,9 @@
 import { copyFileSync, readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { app } from 'electron'
 import { UI_SCALES, DEFAULT_APP_SETTINGS, type AppSettings } from '@shared/types'
+import { writeFileAtomic } from './atomic-file'
+import { log } from './log'
 
 interface Bounds {
   x: number
@@ -12,46 +13,73 @@ interface Bounds {
   maximized: boolean
 }
 
+export const SETTINGS_VERSION = 1
+const FILE = 'app-template.json'
+
 interface Persisted {
+  version: number
   bounds?: Bounds
   app?: AppSettings
 }
 
-interface StoreLike<T> {
-  get<K extends keyof T>(key: K): T[K]
-  set<K extends keyof T>(key: K, value: T[K]): void
+interface Loaded {
+  data: Persisted
+  /** false: файл есть, но не прочитался; перезаписывать его нельзя. */
+  writable: boolean
 }
 
-const require = createRequire(import.meta.url)
-const Store = require('electron-store') as new (options?: { name?: string; cwd?: string; defaults?: Persisted; clearInvalidConfig?: boolean }) => StoreLike<Persisted>
+let loaded: Loaded | null = null
 
-let store: StoreLike<Persisted> | null = null
+function backup(file: string, suffix: string): boolean {
+  try {
+    copyFileSync(file, `${file}.${suffix}`)
+    return true
+  } catch (error) {
+    log.error(error)
+    return false
+  }
+}
 
 // Повреждённый файл настроек сбрасывается, а не останавливает запуск; прежнее содержимое остаётся в копии .broken.
-function backupBrokenConfig(file: string): void {
+// Перед сменой версии схемы (в обе стороны) тоже делается копия.
+function load(file: string): Loaded {
+  const empty: Persisted = { version: SETTINGS_VERSION }
+  let text: string
   try {
-    JSON.parse(readFileSync(file, 'utf8'))
+    text = readFileSync(file, 'utf8')
   } catch (error) {
-    if (!(error instanceof SyntaxError)) return
-    try {
-      copyFileSync(file, `${file}.broken`)
-    } catch (copyError) {
-      console.error(copyError)
-    }
+    const missing = (error as NodeJS.ErrnoException).code === 'ENOENT'
+    if (!missing) log.error(error)
+    return { data: empty, writable: missing }
   }
+  let raw: unknown
+  try {
+    raw = JSON.parse(text)
+  } catch (error) {
+    log.error(error)
+    return { data: empty, writable: backup(file, 'broken') }
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { data: empty, writable: backup(file, 'broken') }
+  const item = raw as Partial<Persisted>
+  // версия 0: файл от electron-store, без поля version
+  const version = typeof item.version === 'number' ? item.version : 0
+  const writable = version === SETTINGS_VERSION || backup(file, `v${version}.bak`)
+  return { data: { version: SETTINGS_VERSION, app: item.app, bounds: item.bounds }, writable }
 }
 
-function getStore(): StoreLike<Persisted> {
-  if (!store) {
-    backupBrokenConfig(join(app.getPath('userData'), 'app-template.json'))
-    store = new Store({
-      name: 'app-template',
-      cwd: app.getPath('userData'),
-      clearInvalidConfig: true,
-      defaults: { app: DEFAULT_APP_SETTINGS }
-    })
-  }
-  return store
+const settingsFile = (): string => join(app.getPath('userData'), FILE)
+
+function current(): Loaded {
+  loaded ??= load(settingsFile())
+  return loaded
+}
+
+function save(patch: Partial<Persisted>): void {
+  const state = current()
+  if (!state.writable) throw new Error('Файл настроек недоступен')
+  const next = { ...state.data, ...patch }
+  writeFileAtomic(settingsFile(), JSON.stringify(next, null, 2))
+  state.data = next
 }
 
 function asBool(value: unknown, fallback: boolean): boolean {
@@ -59,7 +87,7 @@ function asBool(value: unknown, fallback: boolean): boolean {
 }
 
 export function readAppSettings(): AppSettings {
-  const raw = getStore().get('app')
+  const raw = current().data.app
   const item = raw && typeof raw === 'object' ? raw : DEFAULT_APP_SETTINGS
   return {
     theme: item.theme === 'light' || item.theme === 'dark' ? item.theme : 'system',
@@ -75,14 +103,14 @@ export function readAppSettings(): AppSettings {
 
 export function writeAppSettings(patch: Partial<AppSettings>): AppSettings {
   const next = { ...readAppSettings(), ...patch }
-  getStore().set('app', next)
+  save({ app: next })
   return next
 }
 
 export function readBounds(): Bounds | undefined {
-  return getStore().get('bounds')
+  return current().data.bounds
 }
 
 export function writeBounds(bounds: Bounds): void {
-  getStore().set('bounds', bounds)
+  save({ bounds })
 }

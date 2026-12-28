@@ -8,6 +8,13 @@
 | `src/renderer` | интерфейс; рендер аудио в видео (Mediabunny в Web Worker) |
 | `shared` | типы IPC и чистая логика для обоих процессов |
 
+## Сервисы main (уже есть)
+- `ipc`: `createIpcHandle` — проверка отправителя и разбор входа; типы каналов в `IpcContract` (`shared/types.ts`). Новый обработчик регистрируется только так.
+- `atomic-file`: `writeFileAtomic` — любая запись на диск (настройки, секреты, позже очередь).
+- `settings`: `app-template.json` со схемой `version`; перед сменой версии делается копия.
+- `secrets`: `createSecretStore` + `safeStorageCrypto`; подключается на этапе 2.
+- `log`: `log.error` / `log.warn` с вычищением секретов; `console` в main напрямую не использовать.
+
 ## Планируемые модули
 - main: `services/auth`, `services/youtube`, `services/queue`, `services/plugins`
 - `entities`: account, video, playlist, upload-job
