@@ -38,3 +38,4 @@
 @import "./styles/preview.css"; /* Тень по краю у input и предпросмотр файла */
 @import "./styles/theme-transition.css"; /* Анимация смены темы */
 @import "./styles/zoom.css"; /* Окошко масштаба */
+@import "./styles/tabs.css"; /* Вкладки в заголовке и страницы */

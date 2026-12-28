@@ -3,7 +3,7 @@ import { useLayoutEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { TITLEBAR_CENTER_ID, TITLEBAR_LEFT_ID, TITLEBAR_RIGHT_ID, ensureTitlebarRegions } from '@shared/titlebar'
 
-type Placement = 'after-icon' | 'after-menu' | 'before-controls' | 'center' | 'sidebar-end'
+type Placement = 'after-icon' | 'after-menu' | 'before-controls' | 'center'
 
 function titlebarRoot(): HTMLElement | null {
   const bar = document.querySelector('.cet-titlebar')
@@ -18,16 +18,6 @@ function ensureHost(id: string, placement: Placement): HTMLElement | null {
   if (!titlebarRoot()) return null
   const host = document.createElement('div')
   host.id = id
-  // Вид списка (дерево / список) лежит в правом регионе: он последний в DOM, а области -webkit-app-region
-  // пересчитываются в порядке DOM (позже стоящий drag перекрывает раньше стоящий no-drag). Если оставить кнопку
-  // в левом регионе, drag-прямоугольник центральной колонки (она идёт после левой) перекрывает её, и клик
-  // превращается в перетаскивание окна. Позиция у кнопки fixed, так что её место определяет CSS, а не регион.
-  if (placement === 'sidebar-end') {
-    const right = document.getElementById(TITLEBAR_RIGHT_ID)
-    if (!(right instanceof HTMLElement)) return null
-    right.append(host)
-    return host
-  }
   if (placement === 'center') {
     const center = document.getElementById(TITLEBAR_CENTER_ID)
     if (!(center instanceof HTMLElement)) return null

@@ -14,6 +14,38 @@ test('приложение запускается, IPC отвечает, нас�
     await page.evaluate(() => window.appApi.setAppSettings({ theme: 'dark' }))
     const saved = JSON.parse(readFileSync(join(userData, 'app-template.json'), 'utf8'))
     expect(saved).toMatchObject({ version: 1, app: { theme: 'dark' } })
+
+    const tabs = page.getByRole('tab')
+    await expect(tabs).toHaveCount(1)
+    // кнопки заголовка и «+» стоят на средней линии; название и крестик вкладки на 1,5px ниже
+    const offsets = async (selector: string) => {
+      const middle = (await page.locator('.cet-titlebar').boundingBox())!.height / 2
+      return page.locator(selector).evaluateAll(
+        (items, line) => items.map((item) => item.getBoundingClientRect()).map((box) => box.top + box.height / 2 - line),
+        middle
+      )
+    }
+    for (const shift of await offsets('.cet-titlebar button:not(.tab-close) svg')) expect(Math.abs(shift)).toBeLessThanOrEqual(0.5)
+    for (const shift of await offsets('.tab-name .fade-text, .tab-close svg')) expect(Math.abs(shift - 1.5)).toBeLessThanOrEqual(0.5)
+    // вкладка начинается за скруглением блока, «+» не налезает на правые кнопки
+    const box = async (selector: string) => (await page.locator(selector).boundingBox())!
+    expect((await box('.tab')).x).toBe((await box('.editor')).x + 24)
+    const plus = await box('.tab-new')
+    expect((await box('#tpl-titlebar-panels-host')).x).toBeGreaterThanOrEqual(plus.x + plus.width)
+    await page.locator('.tab-new').click()
+    await expect(tabs).toHaveCount(2)
+    await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true')
+    await page.locator('.tab.active .tab-close').click()
+    await expect(tabs).toHaveCount(1)
+
+    // после сужения окна активная вкладка остаётся на виду
+    for (let i = 0; i < 10; i += 1) await page.locator('.tab-new').click()
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setSize(960, 600))
+    await expect(page.locator('.tab.active')).toBeInViewport({ ratio: 0.99 })
+    // вкладки не помещаются: есть кнопка со списком всех вкладок
+    await page.locator('.tab-more').click()
+    await expect(page.getByRole('menuitem')).toHaveCount(await tabs.count())
+    await page.keyboard.press('Escape')
   } finally {
     await app.evaluate(({ app }) => app.exit(0)).catch(() => undefined)
   }

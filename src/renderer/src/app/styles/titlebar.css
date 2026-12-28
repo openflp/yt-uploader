@@ -12,15 +12,10 @@
   --tpl-overlay-auto: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
   --tpl-overlay-floor: 0px;
   --tpl-overlay-eff: var(--tpl-overlay-width, max(var(--tpl-overlay-auto), var(--tpl-overlay-floor)));
-  display: grid;
-  grid-template-columns: minmax(0, 1fr)
-    minmax(0, 1fr)
-    minmax(
-      calc(var(--tpl-panel-buttons-width, 122px) + var(--tpl-overlay-eff) + var(--tpl-window-controls-width, 0px)),
-      1fr
-    );
-  align-items: center;
-  justify-content: stretch;
+  /* Один ряд: [меню и список — шириной с sidebar] [вкладки — всё свободное место] [кнопки и кнопки окна]. */
+  --tpl-left-min: calc(var(--editor-gap) + 76px);
+  display: flex;
+  align-items: stretch;
   height: var(--titlebar-h);
   min-height: var(--titlebar-h);
   max-height: var(--titlebar-h);
@@ -58,21 +53,6 @@
 .cet-container.cet-container { z-index: auto; }
 
 .cet-title { display: none; }
-
-/* Название приложения: по центру окна, клики и перетаскивание проходят сквозь него к заголовку. */
-.app-title {
-  position: fixed;
-  top: 0;
-  left: 50%;
-  translate: -50% 0;
-  z-index: calc(var(--z-titlebar) + 1);
-  height: var(--titlebar-h);
-  line-height: var(--titlebar-h);
-  color: var(--text-2);
-  font-size: var(--fs-md);
-  white-space: nowrap;
-  pointer-events: none;
-}
 
 .cet-window-controls {
   height: var(--titlebar-h);
@@ -139,90 +119,75 @@
 #tpl-titlebar-right {
   display: flex;
   align-items: center;
-  min-width: 0;
   height: 100%;
   position: relative;
   z-index: 2;
   -webkit-app-region: drag;
 }
 
-/* Геометрия левой группы: [меню] с левого края (на месте бывшей иконки приложения).
-   Кнопка меню 24×24: отступ 5px сверху и снизу (#tpl-titlebar-menu-host).
-   Смещение top: 1px компенсирует отклонение отрисовки на 1px вверх относительно расчётного положения. */
-
+/* Левая группа: правый край совпадает с левым краем основного блока, поэтому вкладки начинаются ровно над ним.
+   Отступ иконки меню: она стоит над иконками «Новый» и «Поиск» в sidebar. */
 #tpl-titlebar-left {
-  gap: 0;
-  top: 1px;
-  /* Иконка меню стоит ровно над иконками «Новый» и «Поиск» в sidebar: отступ sidebar (--editor-gap) + поле sidebar 6px
-     + поле кнопки «Новый» 8px − поле иконки в кнопке меню 4px ((24 − 16) / 2). На macOS перекрывается правилом ниже. */
+  flex: none;
+  width: max(var(--tpl-left-min), calc(var(--sbw-fit) + var(--editor-gap) * 2));
   padding-left: calc(var(--editor-gap) + 14px);
   box-sizing: border-box;
   overflow: hidden;
+  transition: width var(--sb-dur) var(--sb-ease);
 }
 
+.cet-titlebar:has(.tab-strip.sidebar-closed) #tpl-titlebar-left { width: var(--tpl-left-min); }
+
+.col-resizing #tpl-titlebar-left { transition: none; }
+
+/* Вкладки. overflow не скрыт: скруглённый угол первой вкладки может выходить за левый край. */
 #tpl-titlebar-center {
-  overflow: visible;
-  justify-content: center;
-  container-type: inline-size;
-  container-name: tpl-titlebar-center;
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 #tpl-titlebar-right {
+  flex: none;
   justify-content: flex-end;
   box-sizing: border-box;
-  min-width: calc(var(--tpl-panel-buttons-width, 122px) + var(--tpl-overlay-eff) + var(--tpl-window-controls-width, 0px));
   padding-right: var(--tpl-overlay-eff);
-  overflow: hidden;
 }
 
-/* Linux: кнопки окна отображаются библиотекой cet внутри #tpl-titlebar-right, а cet.css задаёт им margin-left: auto,
-   из-за чего они отделяются от правой группы. Кнопки прижимаются вплотную; выравнивание flex-end уже установлено. */
+#tpl-titlebar-tabs-host {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+}
 
+/* Linux: кнопки окна рисует cet внутри правой группы, а cet.css даёт им margin-left: auto. */
 #tpl-titlebar-right .cet-window-controls {
   margin-left: 0;
 }
 
 #tpl-titlebar-menu-host {
   display: flex;
-  align-items: flex-start;
-  min-width: 0;
-  height: var(--titlebar-h);
+  align-items: center;
   flex: none;
+  height: 100%;
   /* Тот же зазор 2px до следующей кнопки, что и между кнопками группы навигации. */
   margin-right: 2px;
-  overflow: hidden;
-  padding: 5px 0;
-  box-sizing: border-box;
-  -webkit-app-region: drag;
 }
 
-/* Левая группа над списком: [меню] [список] [назад] [вперёд]. */
-#tpl-titlebar-nav-host {
+#tpl-titlebar-nav-host,
+#tpl-titlebar-panels-host {
   display: flex;
   align-items: center;
   flex: none;
   gap: 2px;
-  height: var(--titlebar-h);
-  box-sizing: border-box;
-  -webkit-app-region: drag;
+  height: 100%;
 }
+
+#tpl-titlebar-panels-host { padding: 0 4px; }
 
 #tpl-titlebar-nav-host .icon-btn,
 #tpl-titlebar-panels-host .icon-btn {
   margin: 0;
   -webkit-app-region: no-drag;
-}
-
-/* Пока разделитель тянут, переключатель следует за курсором без задержки (как сам сайдбар: класс sb-drag). */
-
-#tpl-titlebar-panels-host {
-  display: flex;
-  align-items: flex-start;
-  gap: 2px;
-  height: 100%;
-  padding: 6px 4px 0 0;
-  box-sizing: border-box;
-  -webkit-app-region: drag;
 }
 
 /* ════════════════════════════════════════════════════════════════

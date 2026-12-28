@@ -27,6 +27,8 @@ html body[data-scroll-locked] {
   display: none;
 }
 
+:root[data-platform="darwin"]:not([data-titlebar-fullscreen]) .cet-titlebar { --tpl-left-min: calc(78px / var(--tpl-zoom, 1) + 42px); }
+
 :root[data-platform="darwin"] #tpl-titlebar-left {
   /* Светофор не масштабируется, поэтому отступ под него делится на масштаб. */
   padding-left: calc(78px / var(--tpl-zoom, 1));

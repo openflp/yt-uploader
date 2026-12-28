@@ -1,9 +1,9 @@
 /* Вид как у левой панели, но начинается под заголовком окна */
 .right-panel { flex: none; align-self: stretch; min-height: 0; margin: 0 var(--editor-gap) var(--editor-gap) calc(var(--editor-gap) / 2); background: var(--bg); color: var(--text); border-radius: var(--r-card); }
 /* При крупном масштабе окно в CSS-пикселях уже: правая панель уступает место редактору (не уже 220px). */
-.workspace { --sbw-fit: min(var(--sbw), 100vw - 320px); }
+:root { --sbw-fit: min(var(--sbw), 100vw - 320px); }
 /* Обе панели открыты: левая не шире, чем позволяют редактор и минимум правой (220px). */
-.workspace:has(> .right-panel:not(.closed)) { --sbw-fit: min(var(--sbw), 100vw - 540px); }
+:root:has(.workspace > .right-panel:not(.closed)) { --sbw-fit: min(var(--sbw), 100vw - 540px); }
 .workspace > .right-panel { --rpw-fit: min(var(--rpw), max(220px, 100vw - var(--sbw-fit) - 320px)); width: var(--rpw-fit); }
 .workspace.sidebar-closed > .right-panel { --rpw-fit: min(var(--rpw), max(220px, 100vw - 320px)); }
 .workspace:has(> .right-panel:not(.closed)) > .editor { margin-right: calc(var(--editor-gap) / 2); }

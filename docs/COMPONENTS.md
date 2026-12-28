@@ -66,3 +66,6 @@
 - `widgets/settings/shortcut-dialogs.tsx` — ShortcutDialogs
 - `widgets/settings/use-side-width.ts` — useSideWidth
 - `widgets/settings/use-shortcut-capture.ts` — useShortcutCapture
+- `features/tabs/store.ts` — useTabs: вкладки основного блока; новый тип страницы добавляется в TabKind
+- `widgets/titlebar/tab-strip.tsx` — TabStrip
+- `widgets/home/home-page.tsx` — HomePage

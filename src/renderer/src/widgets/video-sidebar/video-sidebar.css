@@ -13,6 +13,6 @@
 .account svg { flex: none; opacity: .6; }
 /* компактные отступы сайдбара */
 .sidebar { gap: 4px; padding: calc(var(--titlebar-h) + 4px) 6px 0; }
-.sidebar .sidebar-search { height: 28px; padding-left: 8px; }
+.sidebar .sidebar-search { height: 29px; padding-left: 8px; }
 /* значки меню в заголовке стоят в одну колонку со значками сайдбара */
 .cet-titlebar #tpl-titlebar-menu-host { margin-left: -4px; }

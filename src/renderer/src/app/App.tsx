@@ -23,6 +23,8 @@ import {
 import { loadAppSettings } from '@/shared/model/app-settings'
 import { shortcutMatches } from '@/features/settings'
 import { syncLocale } from '@/shared/i18n'
+import { useTabs } from '@/features/tabs'
+import { HomePage } from '@/widgets/home'
 
 /**
  * Корневой компонент приложения: заголовок окна, боковая панель, редактор, плеер,
@@ -35,6 +37,7 @@ export function App() {
   useEffect(() => {
     if (quickPick) setPalette(true)
   }, [quickPick])
+  const activeKind = useTabs((state) => state.tabs.find((tab) => tab.id === state.activeId)?.kind)
   const [sidebar, setSidebar] = useState(readSidebarWidth)
   const [sidebarOpen, setSidebarOpen] = useState(readSidebarOpen)
   useWindowKeys(useCallback(() => setSidebarOpen((open) => !open), []))
@@ -104,6 +107,7 @@ export function App() {
           <VideoSidebar collapsed={!sidebarOpen} onPalette={() => setPalette(true)} />
           <SidebarResizer width={sidebar} onWidth={setSidebar} onOpenChange={setSidebarOpen} collapsed={!sidebarOpen} />
           <div className="editor">
+            {activeKind === 'home' ? <HomePage /> : null}
             <Toaster />
           </div>
           <RightPanel />

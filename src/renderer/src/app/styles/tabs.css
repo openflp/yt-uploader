@@ -1,0 +1,195 @@
+/* ════════════════════════════════════════════════════════════════
+   ВКЛАДКИ в заголовке окна и страницы в основном блоке.
+   Полоса занимает свободное место между левой и правой группами заголовка (titlebar.css).
+   ════════════════════════════════════════════════════════════════ */
+
+.tab-strip {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  /* свободное место перед правыми кнопками: за него тоже тянется окно */
+  padding-right: 8px;
+  box-sizing: border-box;
+}
+
+.tab-list {
+  display: flex;
+  height: calc(100% - 6px);
+  min-width: 0;
+  overflow: auto hidden;
+  scrollbar-width: none;
+  /* поля под нижние скругления: без них прокрутка обрезала бы их */
+  padding: 0 var(--r-tab);
+  /* первая вкладка отступает на два радиуса: угол блока и её нижнее скругление не пересекаются */
+  margin: 0 calc(6px - var(--r-tab)) 0 var(--r-tab);
+  /* с запасом на затухание края: активная вкладка не должна уходить под него */
+  scroll-padding-inline: 24px;
+  --fade-start: 0px;
+  --fade-end: 0px;
+  mask-image: linear-gradient(90deg, transparent, black var(--fade-start), black calc(100% - var(--fade-end)), transparent);
+  box-sizing: border-box;
+}
+
+.tab-list[data-more-start] { --fade-start: 24px; }
+
+.tab-list[data-more-end] { --fade-end: 24px; }
+
+.tab-strip.sidebar-closed .tab-list { margin-left: calc(var(--r-tab) * -1); }
+
+.tab {
+  /* содержимое и плашка наведения стоят на 1,5px ниже кнопок заголовка (как в Obsidian): ближе к середине самой вкладки */
+  --tab-gap: 3px;
+
+  padding-bottom: var(--tab-gap);
+  box-sizing: border-box;
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 180px;
+  /* без явной ширины контейнер не даёт списку размера по содержимому */
+  width: 180px;
+  min-width: 90px;
+  container-type: inline-size;
+  border-radius: var(--r-tab) var(--r-tab) 0 0;
+  color: var(--muted);
+  -webkit-app-region: no-drag;
+}
+
+.tab:not(.active):hover { color: var(--text); }
+
+/* наведение: отдельная плашка со всеми скруглёнными углами, не касается блока */
+.tab:not(.active):hover::after {
+  content: "";
+  position: absolute;
+  inset: 2px 4px calc(var(--tab-gap) + 2px);
+  z-index: -1;
+  border-radius: var(--r-btn);
+  background: var(--fill-1);
+}
+
+.tab.active {
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* разделитель только между двумя неактивными вкладками без наведения */
+.tab + .tab::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: calc(var(--tab-gap) + 7px);
+  width: 1px;
+  background: var(--line);
+}
+
+.tab:not(.active):hover::before,
+.tab.active + .tab::before,
+.tab:hover + .tab:not(.active)::before { opacity: 0; }
+
+/* нижние углы активной вкладки плавно переходят в основной блок */
+.tab.active::before,
+.tab.active::after {
+  content: "";
+  position: absolute;
+  top: auto;
+  bottom: 0;
+  width: var(--r-tab);
+  height: var(--r-tab);
+  opacity: 1;
+  pointer-events: none;
+}
+
+.tab.active::before {
+  left: calc(var(--r-tab) * -1);
+  background: radial-gradient(circle at 0 0, transparent calc(var(--r-tab) - 0.5px), var(--bg) var(--r-tab));
+}
+
+.tab.active::after {
+  right: calc(var(--r-tab) * -1);
+  background: radial-gradient(circle at 100% 0, transparent calc(var(--r-tab) - 0.5px), var(--bg) var(--r-tab));
+}
+
+.tab-name {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 6px 0 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: var(--fs-md);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tab-name .fade-text { display: block; }
+
+.tab-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-right: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: none;
+  color: var(--muted);
+}
+
+.tab-close:hover {
+  background: var(--line);
+  color: var(--text);
+}
+
+/* узкая вкладка: крестик только у активной, чтобы осталось место названию */
+@container (max-width: 90px) {
+  .tab:not(.active) .tab-close { display: none; }
+  .tab-name { padding-left: 8px; }
+}
+
+/* по средней линии заголовка, как остальные кнопки */
+.tab-new {
+  flex: none;
+  align-self: center;
+  -webkit-app-region: no-drag;
+}
+
+/* список вкладок: появляется, когда они не помещаются */
+.tab-more {
+  flex: none;
+  align-self: center;
+  margin-left: 2px;
+  -webkit-app-region: no-drag;
+}
+
+.tab-menu-mark {
+  display: grid;
+  flex: none;
+  width: 15px;
+}
+
+.tab-menu-name {
+  flex: 1;
+}
+
+.tab-menu .tab-close { margin-right: 0; }
+
+.home-page {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 24px;
+}
+
+.home-page h1 {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-regular);
+  color: var(--text-2);
+}

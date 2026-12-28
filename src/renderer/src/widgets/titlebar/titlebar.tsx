@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import { useEffect } from 'react'
-import { createPortal } from 'react-dom'
 import { safeMode } from '@/shared/lib/safe-mode'
 import { notify } from '@/shared/lib/notify'
 import { isMac } from '@/shared/lib/platform'
@@ -9,6 +8,7 @@ import { SidebarToggle } from './titlebar-buttons'
 import { IconMenu } from './titlebar-menus'
 import { useCalmTitlebar, useStableOverlay } from './titlebar-layout'
 import { TitlebarHost } from './titlebar-host'
+import { TabStrip } from './tab-strip'
 import { ZoomBubble } from './zoom-bubble'
 import { syncZoomVar } from '@/features/settings'
 
@@ -60,8 +60,10 @@ export function TitleBar({
         {actions}
         {rightToggle}
       </TitlebarHost>
-      {/* Название по центру всего окна, а не свободного места между кнопками. */}
-      {createPortal(<div className="app-title">YT Uploader</div>, document.body)}
+      {/* Вкладки занимают всё свободное место между группами. */}
+      <TitlebarHost id="tpl-titlebar-tabs-host" placement="center">
+        <TabStrip sidebarOpen={sidebarOpen} />
+      </TitlebarHost>
       {dialogs}
       <ZoomBubble />
     </>
