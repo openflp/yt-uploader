@@ -1,7 +1,7 @@
 import { Component, useEffect, type ErrorInfo, type ReactNode, type RefObject } from 'react'
 import { useI18n } from '@/shared/i18n'
 import { AxisScroll } from '@/shared/ui/axis-scroll'
-import { restartInSafeMode } from './safe-mode'
+import { restartInSafeMode } from '@/shared/lib/safe-mode'
 
 /** Описание сбоя, отображаемое на экране ошибки: краткое сообщение и стек вызовов. */
 interface CrashInfo {

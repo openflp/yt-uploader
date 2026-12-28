@@ -1,35 +1,21 @@
-import { Picker } from '@/shared/ui/picker'
-import { SettingsRow } from './settings-ui'
-import { UI_SCALES, type ThemeChoice } from '@shared/types'
-import { FONTS, setFont, useFont, type FontId } from '@/shared/lib/font'
-import { Input } from '@/components/ui/input'
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Hint } from '@/components/ui/tooltip'
-import { notify } from '@/shared/lib/notify'
-import { setAppSetting, useAppSettings } from '@/features/settings/app-settings'
-import {
-  SHORTCUTS,
-  EDITABLE_SHORTCUTS,
-  isReservedChord,
-  chordFromEvent,
-  formatChord,
-  resetShortcuts,
-  setShortcut,
-  shortcutConflicts,
-  shortcutOf,
-  usePrefs,
-  type ShortcutId
-} from '@/features/settings/prefs'
-import { languagePacks, useI18n } from '@/shared/i18n'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
+import { Hint } from '@/shared/ui/tooltip'
 import { AxisScroll } from '@/shared/ui/axis-scroll'
-import { FadeText } from '@/shared/ui/fade-text'
-import { HeadCloseIcon, ExpandIcon, RestoreIcon, SearchIcon, ShrinkIcon } from './settings-icons'
+import { SHORTCUTS, EDITABLE_SHORTCUTS, shortcutOf, usePrefs, type ShortcutId } from '@/features/settings'
+import { languagePacks, useI18n } from '@/shared/i18n'
+import { HeadCloseIcon, ExpandIcon, RestoreIcon, ShrinkIcon } from './settings-icons'
+import { AppearancePage } from './appearance-page'
 import { LanguagePage } from './language-page'
-import { LABEL, NAV_META, SEARCH_DELAY, SIDE_MAX, SIDE_MIN, readStoredSection, sectionItems, writeStoredSection, type SettingsSection } from './settings-model'
-import { FindContext, Hl, SettingsGroup, SettleContext, SwitchRow } from './settings-ui'
+import { LABEL, SEARCH_DELAY, SIDE_MAX, SIDE_MIN, readStoredSection, sectionItems, writeStoredSection, type SettingsSection } from './settings-model'
+import { SettingsNav } from './settings-nav'
+import { FindContext, Hl, SettleContext } from './settings-ui'
+import { ShortcutDialogs } from './shortcut-dialogs'
 import { ShortcutsPage } from './shortcuts-page'
+import { SystemPage } from './system-page'
 import { UpdatePage } from './update-page'
+import { useShortcutCapture, type Conflict } from './use-shortcut-capture'
+import { useSideWidth } from './use-side-width'
 
 export type { SettingsSection }
 
@@ -42,14 +28,12 @@ function keepSelect(event: { preventDefault: () => void; target: EventTarget | n
 export function SettingsDialog({ open, onClose, section: requested }: { open: boolean; onClose: () => void; section?: SettingsSection }) {
   const { pack } = useI18n()
   usePrefs()
-  const app = useAppSettings()
-  const font = useFont()
   const shortcutsChanged = SHORTCUTS.some((item) => shortcutOf(item.id) !== item.def)
   const [query, setQuery] = useState('')
   const [applied, setApplied] = useState('')
   const [section, setSection] = useState<SettingsSection>(() => requested ?? readStoredSection())
   const [capture, setCapture] = useState<ShortcutId | null>(null)
-  const [conflict, setConflict] = useState<{ id: ShortcutId; chord: string; others: ShortcutId[] } | null>(null)
+  const [conflict, setConflict] = useState<Conflict>(null)
   const [confirmShortcutReset, setConfirmShortcutReset] = useState(false)
   const [settle, setSettle] = useState(0)
   const bumpSettle = useCallback(() => setSettle((count) => count + 1), [])
@@ -57,9 +41,7 @@ export function SettingsDialog({ open, onClose, section: requested }: { open: bo
   // иконка «развернуть/вернуть» анимируется только после первого переключения, а не при открытии окна
   const [toggled, setToggled] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
-  const widthRef = useRef(220)
-  const [side, setSide] = useState(220)
-  const sheetRef = useRef<CSSStyleSheet | null>(null)
+  const { side, onResize, onResizeKey } = useSideWidth()
   const packs = languagePacks()
 
   const toggleMax = () => {
@@ -116,34 +98,7 @@ export function SettingsDialog({ open, onClose, section: requested }: { open: bo
     if (!sections.some((item) => item.id === section)) setSection(sections[0].id)
   }, [section, sections])
 
-  useEffect(() => {
-    if (!capture) return
-    const onKey = (event: KeyboardEvent) => {
-      event.preventDefault()
-      event.stopPropagation()
-      if (event.key === 'Escape') {
-        setCapture(null)
-        return
-      }
-      if (['Control', 'Shift', 'Alt', 'Meta'].includes(event.key)) return
-      const chord = chordFromEvent(event)
-      if (!chord) return
-      if (isReservedChord(chord)) {
-        setCapture(null)
-        notify({ kind: 'err', text: pack.settingsShortcutReserved })
-        return
-      }
-      const others = shortcutConflicts(capture, chord)
-      setCapture(null)
-      if (others.length) {
-        setConflict({ id: capture, chord, others })
-        return
-      }
-      setShortcut(capture, chord)
-    }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
-  }, [capture, notify, pack])
+  useShortcutCapture(capture, setCapture, setConflict, pack)
 
   useEffect(() => {
     if (!open || capture) return
@@ -159,74 +114,6 @@ export function SettingsDialog({ open, onClose, section: requested }: { open: bo
     return () => window.removeEventListener('keydown', onFind, true)
   }, [open, capture])
 
-  useEffect(() => {
-    return () => {
-      const sheet = sheetRef.current
-      if (!sheet) return
-      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((item) => item !== sheet)
-      sheetRef.current = null
-    }
-  }, [])
-
-  const paint = (width: number) => {
-    if (!sheetRef.current) {
-      const sheet = new CSSStyleSheet()
-      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
-      sheetRef.current = sheet
-    }
-    sheetRef.current.replaceSync(`.settings-window{--settings-side:${width}px}`)
-  }
-
-  const applySide = (raw: number) => {
-    const width = Math.max(SIDE_MIN, Math.min(SIDE_MAX, raw))
-    widthRef.current = width
-    setSide(width)
-    paint(width)
-  }
-
-  const onResizeKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    const step = event.shiftKey ? 48 : 16
-    let next: number
-    if (event.key === 'ArrowLeft') next = widthRef.current - step
-    else if (event.key === 'ArrowRight') next = widthRef.current + step
-    else if (event.key === 'Home') next = SIDE_MIN
-    else if (event.key === 'End') next = SIDE_MAX
-    else return
-    event.preventDefault()
-    event.stopPropagation()
-    applySide(next)
-  }
-
-  const onResize = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const startX = event.clientX
-    const start = widthRef.current
-    event.currentTarget.setPointerCapture(event.pointerId)
-    const move = (next: PointerEvent) => applySide(start + next.clientX - startX)
-    const up = () => {
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-    }
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-  }
-
-  const onNavKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    const keys = ['ArrowDown', 'ArrowUp', 'Home', 'End']
-    if (!keys.includes(event.key) || sections.length === 0) return
-    event.preventDefault()
-    const index = Math.max(0, sections.findIndex((item) => item.id === section))
-    let next = index
-    if (event.key === 'ArrowDown') next = (index + 1) % sections.length
-    else if (event.key === 'ArrowUp') next = (index - 1 + sections.length) % sections.length
-    else if (event.key === 'Home') next = 0
-    else next = sections.length - 1
-    const id = sections[next].id
-    setSection(id)
-    requestAnimationFrame(() => document.getElementById(`settings-tab-${id}`)?.focus())
-  }
-
-  const hardwarePending = app.settings.hardwareAcceleration !== app.hardwareAccelerationLive
-  const lowMemoryPending = app.settings.lowMemory !== app.lowMemoryLive
   const title = sections.length > 0 ? sections.find((item) => item.id === section)?.title ?? '' : pack.settings
 
   return (
@@ -243,42 +130,7 @@ export function SettingsDialog({ open, onClose, section: requested }: { open: bo
       >
         <DialogDescription className="sr-only">{pack.settingsNote}</DialogDescription>
         <div className="st-shell">
-          <aside className="st-side">
-            <span className="st-side-title">{pack.settings}</span>
-            <label className="st-search">
-              <SearchIcon />
-              <Input variant="bare" ref={searchRef} value={query} placeholder={pack.settingsSearch} aria-label={pack.settingsSearch} onChange={(event) => setQuery(event.target.value)} />
-            </label>
-            <AxisScroll className="st-nav-scroll" shade watch={sections.map((item) => item.id).join(' ')}>
-              {(ref) => (
-                <div ref={ref} className="cmd-scroll-body st-nav" role="tablist" aria-orientation="vertical" aria-label={pack.settings} onKeyDown={onNavKey}>
-                  {sections.map((item, index) => {
-                    const { icon: NavIcon, group } = NAV_META[item.id]
-                    const split = index > 0 && NAV_META[sections[index - 1].id].group !== group
-                    return (
-                      <Fragment key={item.id}>
-                        {split ? <div className="st-nav-sep" role="presentation" /> : null}
-                        <button
-                          id={`settings-tab-${item.id}`}
-                          type="button"
-                          role="tab"
-                          aria-selected={section === item.id}
-                          aria-controls="settings-panel"
-                          tabIndex={section === item.id ? 0 : -1}
-                          className={section === item.id ? 'st-tab on' : 'st-tab'}
-                          onClick={() => setSection(item.id)}
-                        >
-                          <NavIcon className="st-tab-icon" />
-                          <FadeText className="st-tab-title"><Hl text={item.title} /></FadeText>
-                          {needle ? <span className="st-count">{item.count}</span> : null}
-                        </button>
-                      </Fragment>
-                    )
-                  })}
-                </div>
-              )}
-            </AxisScroll>
-          </aside>
+          <SettingsNav {...{ searchRef, query, setQuery, sections, section, setSection, needle }} />
           <div
             className="st-resizer"
             role="separator"
@@ -343,79 +195,8 @@ export function SettingsDialog({ open, onClose, section: requested }: { open: bo
                   <div ref={ref} className="cmd-scroll-body st-body">
                     {section === 'language' ? <LanguagePage /> : null}
                     {section === 'shortcuts' ? <ShortcutsPage capture={capture} onCapture={setCapture} /> : null}
-                    {section === 'appearance' ? (
-                      <section className="st-page">
-                        <SettingsGroup>
-                          <SettingsRow title={pack.settingsTheme}>
-                            <span className="st-select">
-                              <Picker
-                                label={pack.settingsTheme}
-                                value={app.settings.theme}
-                                align="end"
-                                items={[
-                                  { value: 'system', label: pack.themeSystem },
-                                  { value: 'light', label: pack.themeLight },
-                                  { value: 'dark', label: pack.themeDark }
-                                ]}
-                                onChange={(value) => setAppSetting('theme', value as ThemeChoice)}
-                              />
-                            </span>
-                          </SettingsRow>
-                          <SettingsRow title={pack.settingsFont}>
-                            <span className="st-select">
-                              <Picker
-                                label={pack.settingsFont}
-                                value={font}
-                                align="end"
-                                items={FONTS.map((item) => ({ value: item.id, label: item.name || pack.fontSystem }))}
-                                onChange={(value) => setFont(value as FontId)}
-                              />
-                            </span>
-                          </SettingsRow>
-                          <SettingsRow title={pack.settingsScale}>
-                            <span className="st-select">
-                              <Picker
-                                label={pack.settingsScale}
-                                value={String(app.settings.uiScale)}
-                                align="end"
-                                items={UI_SCALES.map((value) => ({ value: String(value), label: `${value}%` }))}
-                                onChange={(value) => setAppSetting('uiScale', Number(value))}
-                              />
-                            </span>
-                          </SettingsRow>
-                        </SettingsGroup>
-                      </section>
-                    ) : null}
-                    {section === 'system' ? (
-                      <section className="st-page">
-                        <SettingsGroup title={pack.settingsWindow}>
-                          <SwitchRow title={pack.settingsOnTop} hint={pack.settingsOnTopHint} on={app.settings.alwaysOnTop} onChange={(next) => setAppSetting('alwaysOnTop', next)} />
-                          <SwitchRow title={pack.settingsRestore} hint={pack.settingsRestoreHint} on={app.settings.restoreBounds} onChange={(next) => setAppSetting('restoreBounds', next)} />
-                        </SettingsGroup>
-                        <SettingsGroup title={pack.settingsPerformance}>
-                          <SwitchRow
-                            title={pack.settingsHardware}
-                            hint={hardwarePending ? pack.settingsHardwareRestart : pack.settingsHardwareHint}
-                            on={app.settings.hardwareAcceleration}
-                            onChange={(next) => setAppSetting('hardwareAcceleration', next)}
-                          />
-                          {app.efficiencySupported ? (
-                            <SwitchRow
-                              title={pack.settingsEfficiency}
-                              hint={pack.settingsEfficiencyHint}
-                              on={app.settings.efficiencyMode}
-                              onChange={(next) => setAppSetting('efficiencyMode', next)}
-                            />
-                          ) : null}
-                          <SwitchRow
-                            title={pack.settingsLowMemory}
-                            hint={lowMemoryPending ? pack.settingsLowMemoryRestart : pack.settingsLowMemoryHint}
-                            on={app.settings.lowMemory}
-                            onChange={(next) => setAppSetting('lowMemory', next)}
-                          />
-                        </SettingsGroup>
-                      </section>
-                    ) : null}
+                    {section === 'appearance' ? <AppearancePage /> : null}
+                    {section === 'system' ? <SystemPage /> : null}
                     {section === 'updates' ? <UpdatePage /> : null}
                   </div>
                 )}
@@ -425,61 +206,7 @@ export function SettingsDialog({ open, onClose, section: requested }: { open: bo
         </div>
       </DialogContent>
     </Dialog>
-    <Dialog open={conflict !== null} onOpenChange={(next) => { if (!next) setConflict(null) }}>
-      <DialogContent className="ask-dialog" size="md" closeLabel={pack.close} data-no-track-nav="" onOpenAutoFocus={(event) => event.preventDefault()}>
-        <DialogHeader>
-          <DialogTitle>{pack.settingsShortcutConflict}</DialogTitle>
-          <DialogDescription>
-            {conflict
-              ? pack.settingsShortcutConflictBody(
-                  formatChord(conflict.chord),
-                  conflict.others.map((id) => String(pack[LABEL[id]])).join(', ')
-                )
-              : ''}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <button type="button" className="btn" onClick={() => setConflict(null)}>
-            <span>{pack.cancel}</span>
-          </button>
-          <button
-            type="button"
-            className="btn primary"
-            onClick={() => {
-              if (!conflict) return
-              setShortcut(conflict.id, conflict.chord)
-              setConflict(null)
-            }}
-          >
-            <span>{pack.settingsShortcutReplace}</span>
-          </button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-    <Dialog open={confirmShortcutReset} onOpenChange={setConfirmShortcutReset}>
-      <DialogContent className="ask-dialog" size="md" closeLabel={pack.close} data-no-track-nav="" onOpenAutoFocus={(event) => event.preventDefault()}>
-        <DialogHeader>
-          <DialogTitle>{pack.settingsShortcutResetTitle}</DialogTitle>
-          <DialogDescription>{pack.settingsShortcutResetBody}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <button type="button" className="btn" onClick={() => setConfirmShortcutReset(false)}>
-            <span>{pack.cancel}</span>
-          </button>
-          <button
-            type="button"
-            className="btn primary"
-            onClick={() => {
-              resetShortcuts()
-              setConfirmShortcutReset(false)
-              notify({ kind: 'ok', text: pack.settingsShortcutsReset })
-            }}
-          >
-            <span>{pack.settingsShortcutReset}</span>
-          </button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <ShortcutDialogs {...{ conflict, setConflict, confirmShortcutReset, setConfirmShortcutReset }} />
     </SettleContext.Provider>
     </FindContext.Provider>
   )

@@ -1,4 +1,4 @@
-import { Menubar, MenubarContent, MenubarItem, MenubarMenu, MenubarTrigger } from '@/components/ui/menubar'
+import { Menubar, MenubarContent, MenubarItem, MenubarMenu, MenubarTrigger } from '@/shared/ui/menubar'
 import { AboutIcon, MenuIcon, QuitIcon, SearchIcon, SettingsIcon, SidebarIcon } from '@/shared/ui/icons'
 import { useI18n } from '@/shared/i18n'
 
@@ -11,10 +11,10 @@ export function IconMenu({ onPalette, onToggleSidebar }: { onPalette: () => void
           <MenuIcon />
         </MenubarTrigger>
         <MenubarContent className="tpl-menubar-content" alignOffset={0} sideOffset={4}>
-          <MenubarItem onSelect={onPalette}><SearchIcon />Поиск</MenubarItem>
-          <MenubarItem onSelect={onToggleSidebar}><SidebarIcon />Боковая панель</MenubarItem>
+          <MenubarItem onSelect={onPalette}><SearchIcon />{pack.uiSearch}</MenubarItem>
+          <MenubarItem onSelect={onToggleSidebar}><SidebarIcon />{pack.uiSidebar}</MenubarItem>
           <MenubarItem onSelect={() => window.dispatchEvent(new CustomEvent('tpl-open-settings'))}><SettingsIcon />{pack.settings}</MenubarItem>
-          <MenubarItem onSelect={() => window.dispatchEvent(new CustomEvent('tpl-open-about'))}><AboutIcon />О программе</MenubarItem>
+          <MenubarItem onSelect={() => window.dispatchEvent(new CustomEvent('tpl-open-about'))}><AboutIcon />{pack.uiAbout}</MenubarItem>
           <MenubarItem onSelect={() => window.close()}><QuitIcon />{pack.nativeQuit}</MenubarItem>
         </MenubarContent>
       </MenubarMenu>

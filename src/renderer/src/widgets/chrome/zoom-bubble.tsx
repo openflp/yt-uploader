@@ -2,8 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { UI_SCALES } from '@shared/types'
-import { useAppSettings } from '@/features/settings/app-settings'
-import { resetZoom, stepZoom, ZOOM_EVENT } from '@/features/settings/zoom'
+import { useAppSettings } from '@/shared/model/app-settings'
+import { resetZoom, stepZoom, ZOOM_EVENT } from '@/features/settings'
 import { useI18n } from '@/shared/i18n'
 
 const HIDE_MS = 2500

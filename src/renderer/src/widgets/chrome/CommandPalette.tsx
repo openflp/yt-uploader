@@ -1,10 +1,10 @@
 // Палитра команд: команды, файлы и быстрый выбор.
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
-import { useLibrary, type Video } from '@/features/library/store'
-import { Command, CommandDialog, CommandInput, CommandList } from '@/components/ui/command'
-import { Kbd, KbdGroup } from '@/components/ui/kbd'
-import { ShortcutKeys } from '@/components/ui/kbd'
+import { useLibrary, type Video } from '@/features/library'
+import { Command, CommandDialog, CommandInput, CommandList } from '@/shared/ui/command'
+import { Kbd, KbdGroup } from '@/shared/ui/kbd'
+import { ShortcutKeys } from '@/shared/ui/kbd'
 import { FadeText } from '@/shared/ui/fade-text'
 import { AxisScroll } from '@/shared/ui/axis-scroll'
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, FileIcon } from '@/shared/ui/icons'
@@ -34,7 +34,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const { pack } = useI18n()
   const tabs = [
     { id: 'all' as const, label: pack.all },
-    { id: 'files' as const, label: 'Видео' },
+    { id: 'files' as const, label: pack.uiVideo },
     { id: 'commands' as const, label: pack.commands }
   ]
   // active = открыта ИЛИ ещё проигрывает анимацию закрытия: пока окно тает,
@@ -363,7 +363,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const fileCursor = (index: number) => (filesLead || cmdCount === 0 ? index : cmdCount + index)
   const commandCursor = (index: number) => (filesLead || cmdCount === 0 ? fileCount + index : index)
   const windowRows = rankedFiles.slice(span.start, span.end)
-  const fileHeading = 'Видео'
+  const fileHeading = pack.uiVideo
 
   return (
     <CommandDialog
@@ -505,7 +505,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                   <span className="cmd-empty-hint">{pack.noResultsHint}</span>
                 </div>
               ) : (
-                <div className="cmd-virtual" role="listbox" aria-label="Видео">
+                <div className="cmd-virtual" role="listbox" aria-label={pack.uiVideo}>
                   {fileCount ? (
                     <div className="cmd-vsec cmd-vsec-files">
                     <div className="cmd-vhead">

@@ -15,6 +15,7 @@
   border: 0;
   border-radius: var(--r-ctl);
   background: var(--st-field);
+  box-shadow: 0 0 0 1px var(--ring-line);
   container: fld / inline-size;
   transition: background-color 0.14s ease, box-shadow 0.14s ease;
 }
@@ -64,8 +65,6 @@
 .fld.export-select > svg { flex: none; color: var(--muted); }
 
 /* Поля и select: линия 1px всегда; при наведении добавляется кольцо 3px, при фокусе и открытом списке линия темнее. */
-.fld { box-shadow: 0 0 0 1px var(--ring-line); }
-
 .fld:hover:not(:disabled) { box-shadow: 0 0 0 1px var(--ring-line), 0 0 0 4px var(--ring-halo); }
 
 .fld:focus-within,

@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
-import { getAppSettings, setAppSetting } from '@/features/settings/app-settings'
-import { shortcutMatches } from '@/features/settings/prefs'
-import { resetZoom, stepZoom } from '@/features/settings/zoom'
+import { getAppSettings, setAppSetting } from '@/shared/model/app-settings'
+import { shortcutMatches } from '@/features/settings'
+import { resetZoom, stepZoom } from '@/features/settings'
 import { toggleFullScreen } from '@/shared/lib/fullscreen'
 
 /** Оконные сочетания клавиш и ответ main-процессу на закрытие окна. */

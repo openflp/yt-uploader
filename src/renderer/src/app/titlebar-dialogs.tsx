@@ -1,10 +1,10 @@
 // Окна, открываемые из заголовка: настройки и «О программе».
 import { useEffect, useState } from 'react'
 import { GithubIcon } from '@/shared/ui/icons'
-import { shortcutMatches } from '@/features/settings/prefs'
-import { SettingsDialog, type SettingsSection } from '@/widgets/settings/SettingsDialog'
+import { shortcutMatches } from '@/features/settings'
+import { SettingsDialog, type SettingsSection } from '@/widgets/settings'
 import { useI18n } from '@/shared/i18n'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 
 function isSettingsSection(value: unknown): value is SettingsSection {
   return value === 'language' || value === 'shortcuts' || value === 'system' || value === 'updates'

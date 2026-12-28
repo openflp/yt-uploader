@@ -8,8 +8,8 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
-import { CheckIcon, SearchIcon } from "@/shared/ui/icons"
+} from "./dialog"
+import { CheckIcon, SearchIcon } from "./icons"
 
 function Command({
   className,

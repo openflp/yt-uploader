@@ -1,0 +1,24 @@
+# Архитектура
+
+## Процессы
+| Где | Что |
+|---|---|
+| `electron/main`, `electron/services` | OAuth и токены, вызовы YouTube API, очередь, файлы, обновления, запуск плагинов |
+| `electron/preload` | узкий типизированный мост |
+| `src/renderer` | интерфейс; рендер аудио в видео (Mediabunny в Web Worker) |
+| `shared` | типы IPC и чистая логика для обоих процессов |
+
+## Планируемые модули
+- main: `services/auth`, `services/youtube`, `services/queue`, `services/plugins`
+- `entities`: account, video, playlist, upload-job
+- `features`: sign-in, switch-account, upload-video, render-audio, edit-video, manage-playlists, import-json
+- `widgets`: onboarding, video-list, editor-tabs, upload-queue (right-panel)
+
+## Очередь
+Состояния: `queued → validating → rendering → uploading → processing → thumbnail → playlist → done`, из любого `failed`, `paused`, `cancelled`.
+- Очередь принадлежит main и пишется на диск атомарно после каждого перехода.
+- Загрузка возобновляемая (resumable upload): URI сессии сохраняется (зашифрованным) и переживает перезапуск.
+- Повтор с задержкой только для временных ошибок. Если исход неизвестен, сначала проверить канал, чтобы не создать дубль.
+
+## Рендер аудио
+Перед рендером проверять, какие кодеки кодирует WebCodecs на этой ОС (AAC есть не везде, особенно в Linux); запасной вариант — расширения-кодеки Mediabunny. Писать потоком во временный файл, не держать ролик в памяти.

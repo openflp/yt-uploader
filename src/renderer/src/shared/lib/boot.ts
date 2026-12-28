@@ -1,6 +1,6 @@
 // Запуск и перезагрузка окна: интерфейс скрыт, пока не загрузятся шрифты и настройки и раскладка не встанет
 // на место. Переходы в это время выключены (правила html[data-boot] в base.css).
-import { loadAppSettings } from '@/features/settings/app-settings'
+import { loadAppSettings } from '@/shared/model/app-settings'
 
 const SETTLE_MS = 200
 const LIMIT_MS = 1500 // интерфейс открывается в любом случае, даже если что-то не загрузилось

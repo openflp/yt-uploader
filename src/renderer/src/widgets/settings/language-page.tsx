@@ -1,6 +1,6 @@
 import { type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, useState } from 'react'
 import { languagePackTemplate } from '@shared/language-pack'
-import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
+import { DropdownMenuItem } from '@/shared/ui/dropdown-menu'
 import { notify } from '@/shared/lib/notify'
 import { languagePacks, menuLocaleOf, removeLanguagePack, saveLanguagePack, useI18n, type ActiveLocale } from '@/shared/i18n'
 import { FadeText } from '@/shared/ui/fade-text'

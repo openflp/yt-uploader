@@ -1,5 +1,5 @@
 import type { Pack } from '@shared/i18n'
-import { EDITABLE_SHORTCUTS, formatChord, useShortcut, type ShortcutId } from '@/features/settings/prefs'
+import { EDITABLE_SHORTCUTS, formatChord, useShortcut, type ShortcutId } from '@/features/settings'
 import { useI18n } from '@/shared/i18n'
 import { Hl, SettingsGroup } from './settings-ui'
 import { LABEL, SHORTCUT_GROUPS } from './settings-model'

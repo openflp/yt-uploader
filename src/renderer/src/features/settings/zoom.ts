@@ -1,6 +1,6 @@
 // Масштаб интерфейса: одна точка изменения для клавиш, меню и окошка масштаба.
 import { UI_SCALES } from '@shared/types'
-import { getAppSettings, setAppSetting, subscribeAppSettings } from './app-settings'
+import { getAppSettings, setAppSetting, subscribeAppSettings } from '@/shared/model/app-settings'
 
 export const ZOOM_EVENT = 'tpl-zoom'
 

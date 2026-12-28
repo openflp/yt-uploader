@@ -1,0 +1,68 @@
+# Что уже есть (переиспользовать)
+
+Пути от `src/renderer/src`. Иконки: `shared/ui/icons.tsx`. Цвета и размеры: `app/tokens.css`. Тексты: `shared/i18n.ts` в корне репозитория. IPC: `shared/types.ts`. Публичный API слайса: его `index.ts`.
+
+- `shared/ui/axis-scroll.tsx` — AxisScroll 
+- `shared/ui/button.tsx` —  Button
+- `shared/ui/command.tsx` —  Command, CommandDialog, CommandInput, CommandList, CommandEmpty, CommandItem
+- `shared/ui/dialog.tsx` —  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle
+- `shared/ui/dropdown-menu.tsx` —  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut
+- `shared/ui/fade-text.tsx` — FadeText 
+- `shared/ui/help-tip.tsx` — HelpTip 
+- `shared/ui/input.tsx` —  Input
+- `shared/ui/kbd.tsx` —  Kbd, KbdGroup, ShortcutKeys
+- `shared/ui/menubar.tsx` —  Menubar, MenubarMenu, MenubarTrigger, MenubarContent, MenubarItem
+- `shared/ui/picker.tsx` — Picker 
+- `shared/ui/switch.tsx` —  Switch
+- `shared/ui/toast.tsx` —  Toaster, toast
+- `shared/ui/tooltip.tsx` —  Hint, TooltipProvider
+- `shared/ui/scroll-metrics.ts` — virtualRange,thumbBox 
+- `shared/lib/boot.ts` — holdFirstPaint 
+- `shared/lib/edit-actions.ts` — editHitFrom 
+- `shared/lib/edit-history.ts` — newHistory,syncHistory,recordEdit,recordUndo,recordRedo,canUndoHistory,canRedoHistory 
+- `shared/lib/focus-modality.ts` — watchFocusModality 
+- `shared/lib/font.ts` — FONTS,initFont,setFont,useFont 
+- `shared/lib/fullscreen.ts` — subscribeFullScreen,isFullScreen,toggleFullScreen,useFullScreen 
+- `shared/lib/notify.ts` — notify 
+- `shared/lib/platform.ts` — isMac 
+- `shared/lib/safe-mode.ts` — safeMode,restartInSafeMode 
+- `shared/lib/sidebar-layout.ts` — SIDEBAR_WIDTH_DEFAULT,SIDEBAR_MIN,SIDEBAR_MAX,readSidebarOpen,writeSidebarOpen,readSidebarWidth,writeSidebarWidth 
+- `shared/lib/theme.ts` — initTheme 
+- `shared/model/app-settings.ts` — getAppSettings,subscribeAppSettings,useAppSettings,loadAppSettings,setAppSetting 
+- `shared/model/notices.ts` — useNotices 
+- `shared/api/global.ts` —  
+- `shared/api/window.ts` —  
+- `features/library/store.ts` — useLibrary 
+- `features/settings/prefs.ts` — SHORTCUTS,EDITABLE_SHORTCUTS,isReservedChord,usePrefs,shortcutOf,useShortcut,chordFromEvent,shortcutMatches,formatChord,ariaChord,shortcutConflicts,setShortcut,resetShortcuts,setCheckUpdates 
+- `features/settings/zoom.ts` — ZOOM_EVENT,stepZoom,resetZoom,syncZoomVar 
+- `widgets/command-palette/CommandPalette.tsx` — CommandPalette 
+- `widgets/sidebar-resizer/SidebarResizer.tsx` — SidebarResizer 
+- `widgets/edit-menu/edit-menu.tsx` — EditMenu 
+- `widgets/command-palette/palette-commands.tsx` — usePaletteCommands 
+- `widgets/titlebar/titlebar-buttons.tsx` — SidebarToggle 
+- `widgets/titlebar/titlebar-host.tsx` — TitlebarHost,whenTitlebar 
+- `widgets/titlebar/titlebar-menus.tsx` — IconMenu 
+- `widgets/titlebar/titlebar.tsx` — TitleBar 
+- `widgets/titlebar/zoom-bubble.tsx` — ZoomBubble 
+- `widgets/right-panel/BellButton.tsx` — BellButton 
+- `widgets/right-panel/RightPanel.tsx` — RightPanel 
+- `widgets/right-panel/RightToggle.tsx` — RightToggle 
+- `widgets/settings/SettingsDialog.tsx` — SettingsDialog 
+- `widgets/settings/language-page.tsx` — LanguagePage 
+- `widgets/settings/settings-icons.tsx` —  
+- `widgets/settings/settings-ui.tsx` — FindContext,SettleContext,Hl,SettingsGroup,SettingsRow,SwitchRow,RowMenu 
+- `widgets/settings/shortcuts-page.tsx` — ShortcutsPage 
+- `widgets/settings/update-page.tsx` — UpdatePage 
+- `widgets/video-sidebar/VideoSidebar.tsx` — VideoSidebar 
+- `widgets/command-palette/use-pick-mode.ts` — usePickMode
+- `widgets/command-palette/use-virtual-list.ts` — useVirtualList
+- `widgets/command-palette/PaletteHeader.tsx` — PaletteHeader
+- `widgets/command-palette/PaletteFooter.tsx` — PaletteFooter
+- `widgets/command-palette/PickList.tsx` — PickList
+- `widgets/command-palette/ResultList.tsx` — ResultList
+- `widgets/settings/appearance-page.tsx` — AppearancePage
+- `widgets/settings/system-page.tsx` — SystemPage
+- `widgets/settings/settings-nav.tsx` — SettingsNav
+- `widgets/settings/shortcut-dialogs.tsx` — ShortcutDialogs
+- `widgets/settings/use-side-width.ts` — useSideWidth
+- `widgets/settings/use-shortcut-capture.ts` — useShortcutCapture

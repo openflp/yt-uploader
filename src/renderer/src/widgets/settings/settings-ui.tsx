@@ -1,7 +1,7 @@
 
-import { Switch } from '@/components/ui/switch'
+import { Switch } from '@/shared/ui/switch'
 import { createContext, useContext, type ReactNode } from 'react'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu'
 import { HelpTip } from '@/shared/ui/help-tip'
 import { MoreIcon } from './settings-icons'
 

@@ -1,6 +1,6 @@
 import { forwardRef, type ComponentProps } from 'react'
 import { cn } from 'cn'
-import { Hint } from '@/components/ui/tooltip'
+import { Hint } from './tooltip'
 import { HelpIcon } from '@/shared/ui/icons'
 
 /** Кнопка (?) — единый вид во всём приложении (эталон: окно настроек).

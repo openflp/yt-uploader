@@ -1,23 +1,27 @@
-import { RightPanel } from '@/widgets/right-panel/RightPanel'
+import { BellButton, RightToggle } from '@/widgets/right-panel'
+import { AboutHost, SettingsHost } from './titlebar-dialogs'
+import { RightPanel } from '@/widgets/right-panel'
 import { useCallback, useEffect, useState } from 'react'
 import { useWindowKeys } from './use-window-keys'
 
 
-import { Toaster } from '@/components/ui/toast'
-import { VideoSidebar } from '@/widgets/video-sidebar/VideoSidebar'
-import { TooltipProvider } from '@/components/ui/tooltip'
-import { useLibrary } from '@/features/library/store'
-import { useQuickPick } from '@/widgets/chrome/quick-pick'
-import { CommandPalette, SidebarResizer, TitleBar } from '@/widgets/chrome/Chrome'
-import { EditMenu } from '@/widgets/chrome/edit-menu'
+import { Toaster } from '@/shared/ui/toast'
+import { VideoSidebar } from '@/widgets/video-sidebar'
+import { TooltipProvider } from '@/shared/ui/tooltip'
+import { useLibrary } from '@/features/library'
+import { useQuickPick } from '@/widgets/command-palette'
+import { CommandPalette } from '@/widgets/command-palette'
+import { SidebarResizer } from '@/widgets/sidebar-resizer'
+import { TitleBar } from '@/widgets/titlebar'
+import { EditMenu } from '@/widgets/edit-menu'
 import {
   readSidebarOpen,
   readSidebarWidth,
   writeSidebarOpen,
   writeSidebarWidth
-} from '@/widgets/chrome/sidebar-layout'
-import { loadAppSettings } from '@/features/settings/app-settings'
-import { shortcutMatches } from '@/features/settings/prefs'
+} from '@/shared/lib/sidebar-layout'
+import { loadAppSettings } from '@/shared/model/app-settings'
+import { shortcutMatches } from '@/features/settings'
 import { syncLocale } from '@/shared/i18n'
 
 /**
@@ -92,6 +96,9 @@ export function App() {
           onPalette={() => setPalette(true)}
           sidebarOpen={sidebarOpen}
           onToggleSidebar={() => setSidebarOpen((open) => !open)}
+          actions={<BellButton />}
+          rightToggle={<RightToggle />}
+          dialogs={<><SettingsHost /><AboutHost /></>}
         />
         <div className={sidebarOpen ? 'workspace' : 'workspace sidebar-closed'}>
           <VideoSidebar collapsed={!sidebarOpen} onPalette={() => setPalette(true)} />

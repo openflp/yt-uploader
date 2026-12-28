@@ -1,6 +1,6 @@
-import { Hint } from '@/components/ui/tooltip'
+import { Hint } from '@/shared/ui/tooltip'
 import { SidebarIcon } from '@/shared/ui/icons'
-import { ariaChord, formatChord, useShortcut } from '@/features/settings/prefs'
+import { ariaChord, formatChord, useShortcut } from '@/features/settings'
 import { useI18n } from '@/shared/i18n'
 
 export function SidebarToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {

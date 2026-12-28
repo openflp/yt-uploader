@@ -1,20 +1,20 @@
-import { useLibrary } from '@/features/library/store'
+import { useLibrary } from '@/features/library'
 import { FadeText } from '@/shared/ui/fade-text'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu'
 import { useI18n } from '@/shared/i18n'
 import { AboutIcon, AccountSwitchIcon, KeyboardIcon, QuitIcon, CloseIcon, PluginsIcon, PlusIcon, SearchIcon, SettingsIcon } from '@/shared/ui/icons'
-import { ShortcutKeys } from '@/components/ui/kbd'
-import { formatChord, shortcutOf, usePrefs } from '@/features/settings/prefs'
+import { ShortcutKeys } from '@/shared/ui/kbd'
+import { formatChord, shortcutOf, usePrefs } from '@/features/settings'
 import './video-sidebar.css'
 
 // заглушка, пока нет авторизации
-const ACCOUNT = { name: 'Иванов Иван Иванович', email: 'ivanov@example.com' }
-const initials = ACCOUNT.name.split(' ').slice(0, 2).map((part) => part[0]).join('')
+const ACCOUNT = { email: 'ivanov@example.com' }
 
 export function VideoSidebar({ collapsed, onPalette }: { collapsed: boolean; onPalette: () => void }) {
   const { videos, selected, select, remove } = useLibrary()
   usePrefs()
   const { pack } = useI18n()
+  const initials = pack.uiDemoName.split(' ').slice(0, 2).map((part) => part[0]).join('')
   const settingsKey = shortcutOf('settings')
   const newKey = shortcutOf('new')
   const paletteKey = shortcutOf('palette')
@@ -22,26 +22,26 @@ export function VideoSidebar({ collapsed, onPalette }: { collapsed: boolean; onP
     <aside className="sidebar" aria-hidden={collapsed} inert={collapsed ? true : undefined}>
       <button type="button" className="sidebar-search sidebar-new" onClick={() => select(null)}>
         <PlusIcon />
-        <span>Новое</span>
+        <span>{pack.uiNew}</span>
         {newKey ? <ShortcutKeys className="sidebar-search-key" shortcut={formatChord(newKey)} /> : null}
       </button>
       <button type="button" className="sidebar-search" onClick={onPalette}>
         <SearchIcon />
-        <span>Поиск</span>
+        <span>{pack.uiSearch}</span>
         {paletteKey ? <ShortcutKeys className="sidebar-search-key" shortcut={formatChord(paletteKey)} /> : null}
       </button>
       <button type="button" className="sidebar-search">
         <PluginsIcon />
-        <span>Плагины</span>
+        <span>{pack.uiPlugins}</span>
       </button>
       <ul className="video-list">
         {videos.map((v) => (
           <li key={v.id} data-selected={v.id === selected ? '' : undefined}>
             <button type="button" className="video-row" onClick={() => select(v.id)}>
               <span>{v.title}</span>
-              <small>{v.kind}</small>
+              <small>{{ video: pack.uiVideo, audio: pack.uiAudio, shorts: 'Shorts' }[v.kind]}</small>
             </button>
-            <button type="button" className="icon-btn" aria-label="Убрать из списка" onClick={() => remove(v.id)}><CloseIcon /></button>
+            <button type="button" className="icon-btn" aria-label={pack.uiRemoveFromList} onClick={() => remove(v.id)}><CloseIcon /></button>
           </li>
         ))}
       </ul>
@@ -50,7 +50,7 @@ export function VideoSidebar({ collapsed, onPalette }: { collapsed: boolean; onP
           <button type="button" className="account">
             <span className="account-avatar" aria-hidden="true">{initials}</span>
             <span className="account-text">
-              <FadeText>{ACCOUNT.name}</FadeText>
+              <FadeText>{pack.uiDemoName}</FadeText>
               <small><FadeText>{ACCOUNT.email}</FadeText></small>
             </span>
             <AccountSwitchIcon />
@@ -68,7 +68,7 @@ export function VideoSidebar({ collapsed, onPalette }: { collapsed: boolean; onP
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => window.dispatchEvent(new CustomEvent('tpl-open-about'))}>
             <AboutIcon />
-            <span>О программе</span>
+            <span>{pack.uiAbout}</span>
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => window.close()}>
             <QuitIcon />

@@ -1,7 +1,7 @@
 // Разделитель сайдбара: изменение ширины и скрытие перетаскиванием.
 import { useEffect, useRef } from 'react'
 import { useI18n } from '@/shared/i18n'
-import { SIDEBAR_MAX, SIDEBAR_MIN, SIDEBAR_WIDTH_DEFAULT, readSidebarWidth } from './sidebar-layout'
+import { SIDEBAR_MAX, SIDEBAR_MIN, SIDEBAR_WIDTH_DEFAULT, readSidebarWidth } from '@/shared/lib/sidebar-layout'
 
 // Тянем разделитель влево дальше минимума на столько пикселей, и панель скрывается (как в VS Code).
 // Пока кнопка мыши зажата, жест не обрывается: повёл обратно, и панель снова показывается.

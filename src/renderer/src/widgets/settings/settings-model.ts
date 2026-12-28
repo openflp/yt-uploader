@@ -1,5 +1,5 @@
 import type { Pack } from '@shared/i18n'
-import type { ShortcutId } from '@/features/settings/prefs'
+import type { ShortcutId } from '@/features/settings'
 import { DesktopIcon, PaletteIcon, KeyboardIcon, LanguageIcon, RefreshIcon } from './settings-icons'
 
 export const SIDE_MIN = 176

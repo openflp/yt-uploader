@@ -5,3 +5,5 @@ export { TitleBar } from './titlebar'
 
 export { CommandPalette } from './CommandPalette'
 export { SidebarResizer } from './SidebarResizer'
+export { useQuickPick } from './quick-pick'
+export { EditMenu } from './edit-menu'

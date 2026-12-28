@@ -20,7 +20,8 @@
     "dist:linux": "npm run build && electron-builder --linux AppImage deb",
     "typecheck": "tsc --noEmit",
     "lint:css": "stylelint \"src/**/*.css\"",
-    "postinstall": "patch-package"
+    "postinstall": "patch-package",
+    "lint:consistency": "node scripts/check-consistency.mjs"
   },
   "dependencies": {
     "custom-electron-titlebar": "^4.4.1",

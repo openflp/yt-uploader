@@ -136,7 +136,7 @@ body {
 .cet-control-icon svg {
   width: 10px;
   height: -webkit-fill-available;
-  fill: var(--text, #ffffff);
+  fill: var(--text, #fff);
   display: initial;
   vertical-align: unset;
 }
@@ -146,7 +146,7 @@ body {
 }
 
 .cet-control-close:not(.inactive):hover svg {
-  fill: #ffffff;
+  fill: #fff;
 }
 
 /* Границы изменения размера окна (resizer) */

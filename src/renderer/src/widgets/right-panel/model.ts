@@ -1,23 +1,5 @@
 import { create } from 'zustand'
-import { SIDEBAR_MAX, SIDEBAR_MIN, SIDEBAR_WIDTH_DEFAULT } from '@/widgets/chrome/sidebar-layout'
-
-type Notice = { id: number; kind: string; text: string; time: number; read: boolean }
-
-let seq = 0
-
-export const useNotices = create<{
-  items: Notice[]
-  push: (kind: string, text: string) => void
-  markRead: () => void
-  remove: (id: number) => void
-  clear: () => void
-}>((set) => ({
-  items: [],
-  push: (kind, text) => set((s) => ({ items: [{ id: ++seq, kind, text, time: Date.now(), read: false }, ...s.items].slice(0, 50) })),
-  markRead: () => set((s) => ({ items: s.items.map((n) => ({ ...n, read: true })) })),
-  remove: (id) => set((s) => ({ items: s.items.filter((n) => n.id !== id) })),
-  clear: () => set({ items: [] })
-}))
+import { SIDEBAR_MAX, SIDEBAR_MIN, SIDEBAR_WIDTH_DEFAULT } from '@/shared/lib/sidebar-layout'
 
 const OPEN_KEY = 'tpl.layout.rightOpen'
 const WIDTH_KEY = 'tpl.layout.rightWidth'

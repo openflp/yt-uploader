@@ -58,7 +58,7 @@
   --track: var(--gray-1);
 
   /* ── Текст ── */
-  --white: #ffffff;      /* светлые глифы на тёмных подложках (обложка, плеер) и кнопки окна */
+  --white: #fff;      /* светлые глифы на тёмных подложках (обложка, плеер) и кнопки окна */
   --text: #ededed;
   --text-2: rgb(237 237 237 / 0.81);
   --muted: rgb(237 237 237 / 0.70);   /* ступени текста: 0.81 → 0.70 → 0.62, чтобы --muted и --faint различались */
@@ -67,9 +67,10 @@
   /* ── Границы ──
      --border-1: карточки, поля, панели; --border-2: меню, диалоги.
      Разделители внутри карточек рисует --line. */
+  --switch-on: #30a46c;
   --ring-line: #3d3d3d;
   --ring-active: #525252;
-  --ring-halo: #333333;
+  --ring-halo: #333;
   --line: var(--ring-line);
   /* Направляющая дерева, ведущая к выбранному файлу. */
   --hairline-strong: #3d3d3d;
@@ -92,7 +93,7 @@
   --on-accent-fill: rgb(0 0 0 / 0.1);   /* плитки и kbd на выбранном фоне */
   --link: #e5e5e5;
   --link-rgb: 229 229 229;
-  --focus: #333333;
+  --focus: #333;
   /* Фокус: для полей — кольцо и рамка --link; для остальных элементов — внешний outline (offset);
      внутри контейнеров с обрезкой — внутренний (offset-in) или inset-кольцо. */
   --focus-ring: 0 0 0 3px var(--focus);
@@ -120,7 +121,7 @@
   /* ── Сплошные всплывающие поверхности ── */
   --menu-bg: var(--pop);                            /* меню, подсказки, превью */
   --status-bg: var(--card);                         /* тост и статус-бар */
-  --mix-ink: #ffffff;                    /* чем подмешивать тихие разделители к поверхности */
+  --mix-ink: #fff;                    /* чем подмешивать тихие разделители к поверхности */
   --dialog-shade: rgb(0 0 0 / 0.5);
   --knob-shadow: none;
   /* Поверхность под разделителями и кромками прокрутки; переопределяется во всплывающих контейнерах. */
@@ -232,12 +233,12 @@
 
   --bg: #f3f3f3;
   --panel: #e8e8e8;
-  --card: #ffffff;
+  --card: #fff;
   --settings-field-bg: #ececec;
-  --settings-field-hover: #dddddd;
+  --settings-field-hover: #ddd;
   --settings-search-bg: var(--settings-field-bg); /* в светлой теме поиск того же цвета, что остальные поля настроек */
-  --pop: #ffffff;
-  --hover-solid: #dddddd;
+  --pop: #fff;
+  --hover-solid: #ddd;
   --card-hover: #ececec;    /* темнее карточки: белый --pop здесь выглядел бы засветом */
   --gray-1: #d9d9d9;
   --gray-2: #ececec;
@@ -257,7 +258,7 @@
   --accent: #1f1f1f;
   --accent-rgb: 31 31 31;
   --accent-hover: #3d3d3d;
-  --on-accent: #ffffff;
+  --on-accent: #fff;
   --on-accent-2: rgb(255 255 255 / 0.9);
   --on-accent-fill: rgb(255 255 255 / 0.14);
   --link: #1f1f1f;
@@ -279,7 +280,7 @@
   --dialog-shade: rgb(32 32 32 / 0.28);
   --glyph-bg: rgb(30 30 30 / 0.08);
   --fill-flash: rgb(30 30 30 / 0.14);
-  --mix-ink: #000000;
+  --mix-ink: #000;
   --knob-shadow: 0 1px 3px rgb(30 30 30 / 0.4);
 }
 

@@ -1,7 +1,7 @@
 import * as React from "react"
 import { cn } from "cn"
 import { Tooltip as TooltipPrimitive } from "radix-ui"
-import { ShortcutKeys } from "@/components/ui/kbd"
+import { ShortcutKeys } from "./kbd"
 
 function TooltipProvider({
   delayDuration = 300,

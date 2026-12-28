@@ -2,9 +2,9 @@ import * as React from "react"
 import { Toast as ToastPrimitive } from "@base-ui/react/toast"
 import { cn } from "cn"
 
-import { Button } from "@/components/ui/button"
-import { Hint } from "@/components/ui/tooltip"
-import { AlertIcon, CheckIcon, CloseIcon, OpenExternalIcon } from "@/shared/ui/icons"
+import { Button } from "./button"
+import { Hint } from "./tooltip"
+import { AlertIcon, CheckIcon, CloseIcon, OpenExternalIcon } from "./icons"
 import { useI18n } from "@/shared/i18n"
 
 const toast = ToastPrimitive.createToastManager()

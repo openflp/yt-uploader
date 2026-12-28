@@ -1,5 +1,5 @@
-import { toast } from '@/components/ui/toast'
-import { useNotices } from '@/widgets/right-panel/model'
+import { toast } from '@/shared/ui/toast'
+import { useNotices } from '@/shared/model/notices'
 import { getPack, tr } from '@/shared/i18n'
 
 export function notify({ kind, text }: { kind: 'ok' | 'err'; text: string }): void {

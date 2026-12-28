@@ -493,7 +493,7 @@
   transition: transform 180ms var(--ease-panel);
 }
 
-.st-switch[data-state="checked"] { background: #30a46c; }
+.st-switch[data-state="checked"] { background: var(--switch-on); }
 
 .st-switch[data-state="checked"] span { transform: translateX(14px); }
 

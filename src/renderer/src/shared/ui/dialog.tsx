@@ -3,8 +3,8 @@ import * as React from "react"
 import { cn } from "cn"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
-import { Hint } from "@/components/ui/tooltip"
-import { XIcon } from "@/shared/ui/icons"
+import { Hint } from "./tooltip"
+import { XIcon } from "./icons"
 
 const dialogSizes = {
   sm: "sm:max-w-md",

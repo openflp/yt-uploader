@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
-import { useLibrary } from '@/features/library/store'
-import { formatChord, shortcutOf, usePrefs, type ShortcutId } from '@/features/settings/prefs'
+import { useLibrary } from '@/features/library'
+import { formatChord, shortcutOf, usePrefs, type ShortcutId } from '@/features/settings'
 import { useI18n } from '@/shared/i18n'
 import { FilePlusIcon, KeyboardIcon, SettingsIcon } from '@/shared/ui/icons'
 
@@ -28,7 +28,7 @@ export function usePaletteCommands(active: boolean): PaletteCommand[] {
       return chord.includes('Arrow') ? formatChord(chord) : chord
     }
     return [
-      { id: 'new', label: 'Новое', icon: <FilePlusIcon />, run: () => useLibrary.getState().select(null) },
+      { id: 'new', label: pack.uiNew, icon: <FilePlusIcon />, run: () => useLibrary.getState().select(null) },
       { id: 'settings', label: pack.settings, shortcut: key('settings'), icon: <SettingsIcon />, run: () => openSettings() },
       { id: 'helpShortcuts', label: pack.settingsShortcuts, shortcut: key('helpShortcuts'), icon: <KeyboardIcon />, run: () => openSettings('shortcuts') }
     ]

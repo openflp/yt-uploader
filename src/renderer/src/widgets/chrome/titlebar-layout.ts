@@ -1,6 +1,6 @@
 // Раскладка заголовка окна: оверлей меню, подавление лишних перерисовок.
 import { useEffect } from 'react'
-import { getAppSettings, subscribeAppSettings } from '@/features/settings/app-settings'
+import { getAppSettings, subscribeAppSettings } from '@/shared/model/app-settings'
 import { isFullScreen, subscribeFullScreen } from '@/shared/lib/fullscreen'
 import { whenTitlebar } from './titlebar-host'
 

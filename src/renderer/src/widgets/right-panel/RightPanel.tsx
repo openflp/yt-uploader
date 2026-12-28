@@ -1,9 +1,11 @@
+import { useI18n } from '@/shared/i18n'
 import type { CSSProperties } from 'react'
 import { RIGHT_MAX, RIGHT_MIN, useRightPanel } from './model'
-import { SIDEBAR_WIDTH_DEFAULT } from '@/widgets/chrome/sidebar-layout'
+import { SIDEBAR_WIDTH_DEFAULT } from '@/shared/lib/sidebar-layout'
 import './right-panel.css'
 
 export function RightPanel() {
+  const { pack } = useI18n()
   const { open, width, setWidth } = useRightPanel()
   const drag = (x: number) => {
     const workspace = document.querySelector('.workspace')
@@ -40,7 +42,7 @@ export function RightPanel() {
           className={open ? 'resizer right-resizer' : 'resizer right-resizer right-closed'}
           role="separator"
           aria-orientation="vertical"
-          aria-label="Ширина правой панели"
+          aria-label={pack.uiRightResize}
           aria-valuemin={RIGHT_MIN}
           aria-valuemax={RIGHT_MAX}
           aria-valuenow={width}

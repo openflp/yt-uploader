@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-export type MediaKind = 'Видео' | 'Аудио' | 'Shorts'
+export type MediaKind = 'video' | 'audio' | 'shorts'
 export type Video = { id: string; title: string; kind: MediaKind }
 
 const KEY = 'tpl.library'

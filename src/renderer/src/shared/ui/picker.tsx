@@ -1,7 +1,7 @@
 // Общий выпадающий список (.hist-menu, как у полей «Основного»): вкладка «Экспорт» и окно настроек.
 import { useRef, useState, type ReactNode } from 'react'
 import { Popover } from 'radix-ui'
-import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from './command'
 import { AxisScroll } from '@/shared/ui/axis-scroll'
 import { CheckIcon, ChevronDownIcon } from '@/shared/ui/icons'
 import { useI18n } from '@/shared/i18n'

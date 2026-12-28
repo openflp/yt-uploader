@@ -6,10 +6,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
+} from '@/shared/ui/dropdown-menu'
 import { editHitFrom, type EditActions } from '@/shared/lib/edit-actions'
 import { useI18n } from '@/shared/i18n'
-import { formatChord } from '@/features/settings/prefs'
+import { formatChord } from '@/features/settings'
 import { isMac } from '@/shared/lib/platform'
 import { CopyIcon, CutIcon, PasteIcon, RedoIcon, SelectAllIcon, TrashIcon, UndoIcon } from '@/shared/ui/icons'
 

@@ -1,18 +1,16 @@
-import { BellButton } from '@/widgets/right-panel/BellButton'
-import { RightToggle } from '@/widgets/right-panel/RightToggle'
+import type { ReactNode } from 'react'
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { safeMode } from '@/app/safe-mode'
+import { safeMode } from '@/shared/lib/safe-mode'
 import { notify } from '@/shared/lib/notify'
 import { isMac } from '@/shared/lib/platform'
 import { useI18n } from '@/shared/i18n'
-import { AboutHost, SettingsHost } from './titlebar-dialogs'
 import { SidebarToggle } from './titlebar-buttons'
 import { IconMenu } from './titlebar-menus'
 import { useCalmTitlebar, useStableOverlay } from './titlebar-layout'
 import { TitlebarHost } from './titlebar-host'
 import { ZoomBubble } from './zoom-bubble'
-import { syncZoomVar } from '@/features/settings/zoom'
+import { syncZoomVar } from '@/features/settings'
 
 // О безопасном режиме сообщаем один раз за запуск.
 let safeNoticeShown = false
@@ -29,11 +27,17 @@ function useSafeModeNotice(): void {
 export function TitleBar({
   onPalette,
   sidebarOpen,
-  onToggleSidebar
+  onToggleSidebar,
+  actions,
+  rightToggle,
+  dialogs
 }: {
   onPalette: () => void
   sidebarOpen: boolean
   onToggleSidebar: () => void
+  actions: ReactNode
+  rightToggle: ReactNode
+  dialogs: ReactNode
 }) {
   useStableOverlay()
   useCalmTitlebar()
@@ -53,13 +57,12 @@ export function TitleBar({
       </TitlebarHost>
       {/* Правая группа: уведомления, правая панель (переключатели панелей рядом, как в VS Code). */}
       <TitlebarHost id="tpl-titlebar-panels-host" placement="before-controls">
-        <BellButton />
-        <RightToggle />
+        {actions}
+        {rightToggle}
       </TitlebarHost>
       {/* Название по центру всего окна, а не свободного места между кнопками. */}
       {createPortal(<div className="app-title">YT Uploader</div>, document.body)}
-      <SettingsHost />
-      <AboutHost />
+      {dialogs}
       <ZoomBubble />
     </>
   )
