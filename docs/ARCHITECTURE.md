@@ -13,6 +13,7 @@
 - `atomic-file`: `writeFileAtomic` — любая запись на диск (настройки, секреты, позже очередь).
 - `settings`: `app-template.json` со схемой `version`; перед сменой версии делается копия.
 - `secrets`: `createSecretStore` + `safeStorageCrypto`; подключается на этапе 2.
+- `youtube-auth`: OAuth (PKCE, loopback), аккаунты, обновление и отзыв токена; renderer получает только id и названия каналов.
 - `log`: `log.error` / `log.warn` с вычищением секретов; `console` в main напрямую не использовать.
 
 ## Планируемые модули

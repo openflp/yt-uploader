@@ -75,8 +75,42 @@ export const IPC = {
   loadLanguagePack: 'app:language-pack',
   closeQuery: 'window:close-query',
   closeConfirm: 'window:close-confirm',
-  menu: 'menu:command'
+  menu: 'menu:command',
+  uploadPlaylists: 'upload:playlists',
+  uploadStart: 'upload:start',
+  uploadCancel: 'upload:cancel',
+  uploadProgress: 'upload:progress',
+  authImportClient: 'auth:import-client',
+  authSignIn: 'auth:sign-in',
+  authAccounts: 'auth:accounts',
+  authSignOut: 'auth:sign-out',
+  authImportPath: 'auth:import-path',
+  authCancel: 'auth:cancel',
+  authSetActive: 'auth:set-active',
+  authPersistent: 'auth:persistent',
+  authAllowWeak: 'auth:allow-weak'
 } as const
+
+/** Подключённый канал. Токенов здесь нет. */
+export interface Account {
+  id: string
+  title: string
+  active?: boolean
+  avatar?: string
+}
+
+export interface UploadMeta {
+  accountId: string
+  title: string
+  description: string
+  privacy: 'private' | 'unlisted' | 'public'
+  forKids: boolean
+  tags: string[]
+  playlistId: string
+  captionLang: string
+}
+
+export type UploadRequest = UploadMeta & { files: { video: string; thumbnail: string | null; captions: string | null } }
 
 type Call<Arg, Result> = { arg: Arg; result: Result }
 
@@ -97,6 +131,18 @@ export interface IpcContract {
   [IPC.setAppSettings]: Call<Partial<AppSettings>, AppSettingsSnapshot>
   [IPC.loadLanguagePack]: Call<void, LanguagePack | null>
   [IPC.closeConfirm]: Call<true, void>
+  [IPC.authImportClient]: Call<void, boolean>
+  [IPC.uploadPlaylists]: Call<string, { id: string; title: string }[]>
+  [IPC.uploadStart]: Call<UploadRequest, { id: string; failed: string[] }>
+  [IPC.uploadCancel]: Call<void, void>
+  [IPC.authImportPath]: Call<string, boolean>
+  [IPC.authCancel]: Call<void, void>
+  [IPC.authSetActive]: Call<string, void>
+  [IPC.authPersistent]: Call<void, boolean>
+  [IPC.authAllowWeak]: Call<void, void>
+  [IPC.authSignIn]: Call<void, Account>
+  [IPC.authAccounts]: Call<void, Account[]>
+  [IPC.authSignOut]: Call<string, { revoked: boolean }>
 }
 
 export type IpcChannel = keyof IpcContract

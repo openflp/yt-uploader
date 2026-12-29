@@ -2,7 +2,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { existsSync, readFileSync } from 'node:fs'
 import { readFile, stat, writeFile } from 'node:fs/promises'
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, screen, session, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, safeStorage, screen, session, shell } from 'electron'
 import { packFor, type LocaleId } from '@shared/i18n'
 import { parseLanguagePack } from '@shared/language-pack'
 import { IPC, REPOSITORY_URL, type AppSettings, type MenuCommand } from '@shared/types'
@@ -14,7 +14,12 @@ import { restoreWindow } from '../services/window-state'
 import { fetchVersions } from '../services/updates'
 import { createIpcHandle, isTrustedSender, type AppPage } from '../services/ipc'
 import { log } from '../services/log'
-import { assertAppSettings, assertBoolean, assertCloseConfirm, assertLocale, assertNone, assertReleaseTag, assertReleasesUrl, assertRepositoryUrl, assertTextExport, issueReportUrl } from '../services/validate'
+import { applyExtras, listPlaylists } from '../services/youtube-extras'
+import { uploadVideo } from '../services/youtube-upload'
+import { writeFileAtomic } from '../services/atomic-file'
+import { createSecretStore, safeStorageCrypto } from '../services/secrets'
+import { createYouTubeAuth } from '../services/youtube-auth'
+import { assertAppSettings, assertBoolean, assertCloseConfirm, assertLocale, assertNone, assertAccountId, assertJsonPath, assertUploadMeta, assertReleaseTag, assertReleasesUrl, assertRepositoryUrl, assertTextExport, issueReportUrl } from '../services/validate'
 
 const here = dirname(fileURLToPath(import.meta.url))
 
@@ -218,8 +223,8 @@ function installCsp(): void {
   // В dev Vite вставляет inline-преамбулу React Refresh. В сборке воркеры
   // могут подниматься через blob, а стили дописываются в <style>.
   const policy = dev
-    ? "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws: http://localhost:*"
-    : "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-src 'none'"
+    ? "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' ws: http://localhost:*"
+    : "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-src 'none'"
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
     callback({
       responseHeaders: {
@@ -412,6 +417,60 @@ function registerIpc(): void {
   handle(IPC.openReleases, assertReleasesUrl, (url) => shell.openExternal(url))
   handle(IPC.openRelease, assertReleaseTag, (url) => shell.openExternal(url))
   handle(IPC.openIssues, (value) => issueReportUrl(value, L().crashTitle), (url) => shell.openExternal(url))
+
+  const secretsDir = join(app.getPath('userData'), 'secrets')
+  const secrets = createSecretStore(secretsDir, safeStorageCrypto(safeStorage))
+  const weakMarker = join(secretsDir, 'weak-ok')
+  if (existsSync(weakMarker)) secrets.allowWeak()
+  const auth = createYouTubeAuth({
+    secrets,
+    pageText: (ok) => ({ title: ok ? L().authDoneTitle : L().authDenied, text: L().authDoneText }),
+    openExternal: (url) => shell.openExternal(url)
+  })
+  const importClientFile = async (file: string) => {
+    if ((await stat(file)).size > 16_384) throw new Error('auth/bad-client-file')
+    await auth.importClient((await readFile(file, 'utf8')).replace(/^\uFEFF/, ''))
+  }
+  let upload: AbortController | null = null
+  handle(IPC.uploadPlaylists, assertAccountId, async (id) => listPlaylists(await auth.accessToken(id)))
+  handle(IPC.uploadStart, assertUploadMeta, async (meta, event) => {
+    if (upload) throw new Error('upload/busy')
+    upload = new AbortController()
+    try {
+      const id = await uploadVideo({
+        file: meta.files.video,
+        meta,
+        signal: upload.signal,
+        token: () => auth.accessToken(meta.accountId),
+        onProgress: (fraction) => { if (!event.sender.isDestroyed()) event.sender.send(IPC.uploadProgress, fraction) }
+      })
+      return { id, failed: await applyExtras(id, meta, await auth.accessToken(meta.accountId)) }
+    } catch (error) {
+      if (upload.signal.aborted) throw new Error('upload/cancelled')
+      throw error
+    } finally {
+      upload = null
+    }
+  })
+  handle(IPC.uploadCancel, assertNone, () => upload?.abort())
+  handle(IPC.authImportPath, assertJsonPath, async (file) => (await importClientFile(file), true))
+  handle(IPC.authCancel, assertNone, () => auth.cancel())
+  handle(IPC.authSetActive, assertAccountId, (id) => auth.setActive(id))
+  handle(IPC.authPersistent, assertNone, () => auth.persistent())
+  handle(IPC.authAllowWeak, assertNone, async () => {
+    await auth.allowWeak()
+    writeFileAtomic(weakMarker, Buffer.alloc(0))
+  })
+  handle(IPC.authImportClient, assertNone, async () => {
+    const picked = await dialog.showOpenDialog(win!, { properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] })
+    const file = picked.filePaths[0]
+    if (picked.canceled || !file) return false
+    await importClientFile(file)
+    return true
+  })
+  handle(IPC.authSignIn, assertNone, () => auth.signIn())
+  handle(IPC.authAccounts, assertNone, () => auth.accounts())
+  handle(IPC.authSignOut, assertAccountId, (id) => auth.signOut(id))
 
   handle(IPC.appVersion, assertNone, () => app.getVersion())
   handle(IPC.checkUpdates, assertNone, async () => ({ current: app.getVersion(), versions: await fetchVersions() }))

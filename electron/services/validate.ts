@@ -1,3 +1,4 @@
+import type { UploadMeta, UploadRequest } from '@shared/types'
 import type { LocaleId } from '@shared/i18n'
 import { releasePageUrl } from '@shared/update'
 import { ISSUES_URL, RELEASES_URL, REPOSITORY_URL, UI_SCALES, type AppSettings } from '@shared/types'
@@ -90,4 +91,28 @@ export function assertTextExport(value: unknown): { text: string; name: string }
   const name = (raw || 'language-pack.json').slice(0, 120)
   if (name.includes('\0') || name.includes('/') || name.includes('\\')) throw new InputError('Некорректное имя файла')
   return { text: item.text, name }
+}
+
+export function assertAccountId(value: unknown): string {
+  if (typeof value !== 'string' || !/^[A-Za-z0-9_-]{1,58}$/.test(value)) throw new Error('Некорректный идентификатор аккаунта')
+  return value
+}
+
+export function assertJsonPath(value: unknown): string {
+  if (typeof value !== 'string' || value.length > 4096 || !/\.json$/i.test(value)) throw new Error('auth/bad-client-file')
+  return value
+}
+
+export function assertUploadMeta(value: unknown): UploadRequest {
+  const v = (value ?? {}) as Partial<UploadMeta>
+  const title = typeof v.title === 'string' ? v.title.trim() : ''
+  if (!title || title.length > 100 || /[<>]/.test(title) || typeof v.description !== 'string' || Buffer.byteLength(v.description) > 5000 || /[<>]/.test(v.description) ||
+    !['private', 'unlisted', 'public'].includes(v.privacy as string) || typeof v.forKids !== 'boolean') throw new Error('upload/bad-meta')
+  const { tags, playlistId, captionLang, files } = v as Partial<UploadRequest>
+  const path = (p: unknown, ext: RegExp) => typeof p === 'string' && p.length < 4096 && ext.test(p)
+  if (!Array.isArray(tags) || !tags.every((t) => typeof t === 'string') || tags.join(',').length > 500 ||
+    typeof playlistId !== 'string' || !/^[\w-]{0,64}$/.test(playlistId) || !['ru', 'en'].includes(captionLang as string) ||
+    !path(files?.video, /\.(mp4|mov|mkv|webm|avi)$/i) || (files!.thumbnail !== null && !path(files!.thumbnail, /\.(jpe?g|png)$/i)) ||
+    (files!.captions !== null && !path(files!.captions, /\.(srt|vtt)$/i))) throw new Error('upload/bad-meta')
+  return { accountId: assertAccountId(v.accountId), title, description: v.description, privacy: v.privacy!, forKids: v.forKids, tags, playlistId, captionLang: captionLang!, files: files! }
 }

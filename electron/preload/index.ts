@@ -1,8 +1,8 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { AppApi } from '../../src/renderer/src/shared/api/window'
 import { initCustomTitlebar, launchLocale } from './titlebar'
 import type { LocaleId } from '@shared/i18n'
-import { IPC, RELEASES_URL, REPOSITORY_URL, type AppSettings, type AppSettingsSnapshot, type IpcChannel, type IpcContract, type MenuCommand } from '@shared/types'
+import { IPC, RELEASES_URL, REPOSITORY_URL, type AppSettings, type AppSettingsSnapshot, type IpcChannel, type IpcContract, type MenuCommand, type UploadMeta } from '@shared/types'
 
 function invoke<C extends IpcChannel>(
   channel: C,
@@ -40,6 +40,28 @@ const api = {
     ipcRenderer.on(IPC.closeQuery, listener)
     return () => ipcRenderer.removeListener(IPC.closeQuery, listener)
   },
+  importOAuthClient: () => invoke(IPC.authImportClient),
+  // путь берётся только из настоящего файла, брошенного пользователем; читает его main
+  importDroppedClient: (file: File) => invoke(IPC.authImportPath, webUtils.getPathForFile(file)),
+  cancelSignIn: () => invoke(IPC.authCancel),
+  setActiveAccount: (id: string) => invoke(IPC.authSetActive, id),
+  secretsPersistent: () => invoke(IPC.authPersistent),
+  allowWeakStorage: () => invoke(IPC.authAllowWeak),
+  playlists: (accountId: string) => invoke(IPC.uploadPlaylists, accountId),
+  // пути берутся только из файлов, выбранных пользователем
+  startUpload: (meta: UploadMeta, files: { video: File; thumbnail: File | null; captions: File | null }) => {
+    const path = (file: File | null) => (file ? webUtils.getPathForFile(file) : null)
+    return invoke(IPC.uploadStart, { ...meta, files: { video: webUtils.getPathForFile(files.video), thumbnail: path(files.thumbnail), captions: path(files.captions) } })
+  },
+  cancelUpload: () => invoke(IPC.uploadCancel),
+  onUploadProgress: (callback: (fraction: number) => void): (() => void) => {
+    const listener = (_event: unknown, fraction: number) => callback(fraction)
+    ipcRenderer.on(IPC.uploadProgress, listener)
+    return () => ipcRenderer.removeListener(IPC.uploadProgress, listener)
+  },
+  signIn: () => invoke(IPC.authSignIn),
+  accounts: () => invoke(IPC.authAccounts),
+  signOut: (id: string) => invoke(IPC.authSignOut, id),
   onMenu: (callback: (command: MenuCommand) => void): (() => void) => {
     const listener = (_event: unknown, command: MenuCommand) => callback(command)
     ipcRenderer.on(IPC.menu, listener)

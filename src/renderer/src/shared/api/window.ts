@@ -1,7 +1,7 @@
 import type { LocaleId } from '@shared/i18n'
 import type { LanguagePack } from '@shared/language-pack'
 import type { ReleaseInfo } from '@shared/update'
-import type { AppSettings, AppSettingsSnapshot, MenuCommand } from '@shared/types'
+import type { Account, AppSettings, AppSettingsSnapshot, MenuCommand, UploadMeta } from '@shared/types'
 
 export interface AppApi {
   platform: NodeJS.Platform
@@ -24,5 +24,18 @@ export interface AppApi {
   loadLanguagePack: () => Promise<LanguagePack | null>
   confirmClose: () => Promise<void>
   onCloseQuery: (callback: () => void) => () => void
+  importOAuthClient: () => Promise<boolean>
+  importDroppedClient: (file: File) => Promise<boolean>
+  cancelSignIn: () => Promise<void>
+  setActiveAccount: (id: string) => Promise<void>
+  secretsPersistent: () => Promise<boolean>
+  allowWeakStorage: () => Promise<void>
+  playlists: (accountId: string) => Promise<{ id: string; title: string }[]>
+  startUpload: (meta: UploadMeta, files: { video: File; thumbnail: File | null; captions: File | null }) => Promise<{ id: string; failed: string[] }>
+  cancelUpload: () => Promise<void>
+  onUploadProgress: (callback: (fraction: number) => void) => () => void
+  signIn: () => Promise<Account>
+  accounts: () => Promise<Account[]>
+  signOut: (id: string) => Promise<{ revoked: boolean }>
   onMenu: (callback: (command: MenuCommand) => void) => () => void
 }

@@ -70,3 +70,6 @@
 - `widgets/titlebar/tab-strip.tsx` — TabStrip: кнопка списка, вкладки с иконками, анимация открытия и закрытия
 - `widgets/titlebar/use-tab-drag.ts` — useTabDrag: перестановка вкладок мышью
 - `widgets/home/home-page.tsx` — HomePage
+- `widgets/accounts` (`AccountsHost`): первый запуск, вход и выход из каналов.
+- `widgets/upload` (`UploadForm`): загрузка одного видео внутри вкладки «Новое» (`HomePage`).
+- `shared/ui/textarea` (`Textarea`): многострочное поле.

@@ -1,4 +1,8 @@
 import { BellButton, RightToggle } from '@/widgets/right-panel'
+import { AccountsHost } from '@/widgets/accounts'
+import { ImportIcon } from '@/shared/ui/icons'
+import { useI18n } from '@/shared/i18n'
+import { UploadForm } from '@/widgets/upload'
 import { AboutHost, SettingsHost } from './titlebar-dialogs'
 import { RightPanel } from '@/widgets/right-panel'
 import { useCallback, useEffect, useState } from 'react'
@@ -91,6 +95,8 @@ export function App() {
     }
   }, [])
 
+  const { pack } = useI18n()
+  const { tabs, activeId, setKind } = useTabs()
 
   return (
     <TooltipProvider delayDuration={300}>
@@ -101,13 +107,16 @@ export function App() {
           onToggleSidebar={() => setSidebarOpen((open) => !open)}
           actions={<BellButton />}
           rightToggle={<RightToggle />}
-          dialogs={<><SettingsHost /><AboutHost /></>}
+          dialogs={<><SettingsHost /><AboutHost /><AccountsHost /></>}
         />
         <div className={sidebarOpen ? 'workspace' : 'workspace sidebar-closed'}>
           <VideoSidebar collapsed={!sidebarOpen} onPalette={() => setPalette(true)} />
           <SidebarResizer width={sidebar} onWidth={setSidebar} onOpenChange={setSidebarOpen} collapsed={!sidebarOpen} />
           <div className="editor">
-            {activeKind === 'home' ? <HomePage /> : null}
+            {activeKind === 'new' ? <HomePage items={[{ id: 'upload', label: pack.uploadTitle, icon: <ImportIcon />, open: () => setKind(activeId, 'upload') }]} /> : null}
+            {tabs.filter((tab) => tab.kind === 'upload').map((tab) => (
+              <div key={tab.id} hidden={tab.id !== activeId} className="min-h-0 flex-1 overflow-y-auto"><UploadForm /></div>
+            ))}
             <Toaster />
           </div>
           <RightPanel />

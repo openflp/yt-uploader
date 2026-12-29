@@ -260,6 +260,7 @@
    При закрытии место в раскладке освобождается отрицательным margin-right, а панель одновременно
    обрезается справа налево через clip-path: край панели перемещается вместе с краем редактора. */
 
+
 .sidebar {
   clip-path: inset(0 0 0 0);
   transition: width var(--sb-dur) var(--sb-ease),
@@ -267,9 +268,6 @@
     margin-right var(--sb-dur) var(--sb-ease),
     clip-path var(--sb-dur) var(--sb-ease),
     visibility 0s linear 0s;
-}
-
-.sidebar {
   width: var(--sbw-fit);
   min-width: 0;
   flex: none;
@@ -320,13 +318,11 @@
 
 .workspace.sidebar-closed { gap: 0; }
 
+
 .workspace.sidebar-closed .sidebar {
   margin-left: 0;
   margin-right: calc(var(--sbw-fit) * -1);
   clip-path: inset(0 100% 0 0);
-}
-
-.workspace.sidebar-closed .sidebar {
   visibility: hidden;
   pointer-events: none;
   /* Свойство visibility отключается только после завершения анимации. */

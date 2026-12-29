@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 
 /** Что открыто во вкладке. Название переводится при показе. */
-export type TabKind = 'home'
+export type TabKind = 'new' | 'upload'
 
 export interface Tab {
   id: number
@@ -15,6 +15,7 @@ interface TabsState {
   /** Последняя вкладка не закрывается: окно без страницы не нужно. */
   close: (id: number) => void
   select: (id: number) => void
+  setKind: (id: number, kind: TabKind) => void
   /** Переставляет вкладку на место другой. */
   move: (id: number, targetId: number) => void
 }
@@ -30,7 +31,7 @@ export function neighborOf(tabs: Tab[], id: number, skip: ReadonlySet<number> = 
 let seq = 1
 
 export const useTabs = create<TabsState>((set) => ({
-  tabs: [{ id: seq, kind: 'home' }],
+  tabs: [{ id: seq, kind: 'new' }],
   activeId: seq,
   open: (kind) =>
     set((state) => {
@@ -45,6 +46,7 @@ export const useTabs = create<TabsState>((set) => ({
       const activeId = state.activeId === id ? neighborOf(state.tabs, id)!.id : state.activeId
       return { tabs, activeId }
     }),
+  setKind: (id, kind) => set((state) => ({ tabs: state.tabs.map((tab) => (tab.id === id ? { ...tab, kind } : tab)) })),
   select: (id) => set((state) => (state.tabs.some((tab) => tab.id === id) ? { activeId: id } : state)),
   move: (id, targetId) =>
     set((state) => {

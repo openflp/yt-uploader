@@ -3,15 +3,15 @@ import { neighborOf, useTabs, type TabKind } from '@/features/tabs'
 import { useI18n } from '@/shared/i18n'
 import { FadeText } from '@/shared/ui/fade-text'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu'
-import { CheckIcon, ChevronDownIcon, CloseIcon, HomeIcon, PlusIcon } from '@/shared/ui/icons'
+import { CheckIcon, ChevronDownIcon, CloseIcon, ImportIcon, PlusIcon } from '@/shared/ui/icons'
 import { useTabDrag } from './use-tab-drag'
 
-const ICONS: Record<TabKind, typeof HomeIcon> = { home: HomeIcon }
+const ICONS: Record<TabKind, typeof PlusIcon> = { new: PlusIcon, upload: ImportIcon }
 
 export function TabStrip({ sidebarOpen }: { sidebarOpen: boolean }) {
   const { pack } = useI18n()
   const { tabs, activeId, open, close, select, move } = useTabs()
-  const names: Record<TabKind, string> = { home: pack.tabHome }
+  const names: Record<TabKind, string> = { new: pack.tabNewTitle, upload: pack.uploadTitle }
   const list = useRef<HTMLDivElement>(null)
   const startDrag = useTabDrag(list, move)
   // новые вкладки появляются с анимацией, один раз: иначе при перестановке она проигралась бы заново
@@ -184,7 +184,7 @@ export function TabStrip({ sidebarOpen }: { sidebarOpen: boolean }) {
           )
         })}
       </div>
-      <button type="button" className="icon-btn tab-new" aria-label={pack.tabNew} onClick={() => open('home')}>
+      <button type="button" className="icon-btn tab-new" aria-label={pack.tabNew} onClick={() => open('new')}>
         <PlusIcon />
       </button>
     </div>
