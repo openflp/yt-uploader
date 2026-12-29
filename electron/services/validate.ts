@@ -1,5 +1,6 @@
 import type { UploadMeta, UploadRequest } from '@shared/types'
 import type { LocaleId } from '@shared/i18n'
+import type { JobAction } from '@shared/upload'
 import { releasePageUrl } from '@shared/update'
 import { ISSUES_URL, RELEASES_URL, REPOSITORY_URL, UI_SCALES, type AppSettings } from '@shared/types'
 
@@ -114,5 +115,18 @@ export function assertUploadMeta(value: unknown): UploadRequest {
     typeof playlistId !== 'string' || !/^[\w-]{0,64}$/.test(playlistId) || !['ru', 'en'].includes(captionLang as string) ||
     !path(files?.video, /\.(mp4|mov|mkv|webm|avi)$/i) || (files!.thumbnail !== null && !path(files!.thumbnail, /\.(jpe?g|png)$/i)) ||
     (files!.captions !== null && !path(files!.captions, /\.(srt|vtt)$/i))) throw new Error('upload/bad-meta')
-  return { accountId: assertAccountId(v.accountId), title, description: v.description, privacy: v.privacy!, forKids: v.forKids, tags, playlistId, captionLang: captionLang!, files: files! }
+  const { publishAt } = v as Partial<UploadMeta>
+  if (typeof publishAt !== 'string' || (publishAt && (v.privacy !== 'private' || publishAt.length > 30 || !(Date.parse(publishAt) > Date.now())))) throw new Error('upload/bad-schedule')
+  return { publishAt, accountId: assertAccountId(v.accountId), title, description: v.description, privacy: v.privacy!, forKids: v.forKids, tags, playlistId, captionLang: captionLang!, files: files! }
+}
+
+export function assertUploadBatch(value: unknown): UploadRequest[] {
+  if (!Array.isArray(value) || !value.length || value.length > 50) throw new InputError('upload/bad-meta')
+  return value.map(assertUploadMeta)
+}
+
+export function assertJobAction(value: unknown): { id: string; action: JobAction } {
+  const { id, action } = (value ?? {}) as { id?: unknown; action?: unknown }
+  if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/.test(id) || !['pause', 'resume', 'cancel', 'retry', 'remove'].includes(action as string)) throw new InputError('Некорректное значение')
+  return { id, action: action as JobAction }
 }

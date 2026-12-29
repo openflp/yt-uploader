@@ -71,5 +71,7 @@
 - `widgets/titlebar/use-tab-drag.ts` — useTabDrag: перестановка вкладок мышью
 - `widgets/home/home-page.tsx` — HomePage
 - `widgets/accounts` (`AccountsHost`): первый запуск, вход и выход из каналов.
-- `widgets/upload` (`UploadForm`): загрузка одного видео внутри вкладки «Новое» (`HomePage`).
-- `shared/ui/textarea` (`Textarea`): многострочное поле.
+- `widgets/upload` (`UploadForm`): до 50 видео с общими метаданными, добавляет в очередь.
+- `widgets/upload-queue` (`UploadQueue`): очередь, квота и уведомления об итоге; содержимое `RightPanel`.
+- `widgets/page-frame` (`PageFrame`): шапка вкладки (назад, вперёд, заголовок) и прокрутка с тенями.
+- Поля форм: обёртка `.fld` (`app/styles/form.css`), внутри `Input variant="bare"` или `textarea`.

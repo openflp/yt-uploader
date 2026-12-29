@@ -15,6 +15,11 @@ test('приложение запускается, IPC отвечает, нас�
     const saved = JSON.parse(readFileSync(join(userData, 'app-template.json'), 'utf8'))
     expect(saved).toMatchObject({ version: 1, app: { theme: 'dark' } })
 
+    // окно первого запуска перекрывает интерфейс
+    await page.locator('[role=dialog]').waitFor()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('[role=dialog]')).toHaveCount(0)
+
     const tabs = page.getByRole('tab')
     await expect(tabs).toHaveCount(1)
     // кнопки заголовка и «+» стоят на средней линии; название и крестик вкладки на 1,5px ниже

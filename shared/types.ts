@@ -1,6 +1,7 @@
 import type { LocaleId } from './i18n'
 import type { LanguagePack } from './language-pack'
 import type { ReleaseInfo } from './update'
+import type { JobAction, QueueSnapshot } from './upload'
 
 export type MenuCommand =
   | 'about'
@@ -77,9 +78,10 @@ export const IPC = {
   closeConfirm: 'window:close-confirm',
   menu: 'menu:command',
   uploadPlaylists: 'upload:playlists',
-  uploadStart: 'upload:start',
-  uploadCancel: 'upload:cancel',
-  uploadProgress: 'upload:progress',
+  queueAdd: 'queue:add',
+  queueList: 'queue:list',
+  queueAct: 'queue:act',
+  queueChanged: 'queue:changed',
   authImportClient: 'auth:import-client',
   authSignIn: 'auth:sign-in',
   authAccounts: 'auth:accounts',
@@ -108,6 +110,8 @@ export interface UploadMeta {
   tags: string[]
   playlistId: string
   captionLang: string
+  /** ISO-время публикации по расписанию; только для приватного видео. */
+  publishAt: string
 }
 
 export type UploadRequest = UploadMeta & { files: { video: string; thumbnail: string | null; captions: string | null } }
@@ -133,8 +137,9 @@ export interface IpcContract {
   [IPC.closeConfirm]: Call<true, void>
   [IPC.authImportClient]: Call<void, boolean>
   [IPC.uploadPlaylists]: Call<string, { id: string; title: string }[]>
-  [IPC.uploadStart]: Call<UploadRequest, { id: string; failed: string[] }>
-  [IPC.uploadCancel]: Call<void, void>
+  [IPC.queueAdd]: Call<UploadRequest[], { name: string; reason: string }[]>
+  [IPC.queueList]: Call<void, QueueSnapshot>
+  [IPC.queueAct]: Call<{ id: string; action: JobAction }, void>
   [IPC.authImportPath]: Call<string, boolean>
   [IPC.authCancel]: Call<void, void>
   [IPC.authSetActive]: Call<string, void>

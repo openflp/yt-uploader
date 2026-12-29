@@ -1,6 +1,7 @@
 import type { LocaleId } from '@shared/i18n'
 import type { LanguagePack } from '@shared/language-pack'
 import type { ReleaseInfo } from '@shared/update'
+import type { JobAction, QueueSnapshot } from '@shared/upload'
 import type { Account, AppSettings, AppSettingsSnapshot, MenuCommand, UploadMeta } from '@shared/types'
 
 export interface AppApi {
@@ -31,9 +32,10 @@ export interface AppApi {
   secretsPersistent: () => Promise<boolean>
   allowWeakStorage: () => Promise<void>
   playlists: (accountId: string) => Promise<{ id: string; title: string }[]>
-  startUpload: (meta: UploadMeta, files: { video: File; thumbnail: File | null; captions: File | null }) => Promise<{ id: string; failed: string[] }>
-  cancelUpload: () => Promise<void>
-  onUploadProgress: (callback: (fraction: number) => void) => () => void
+  addToQueue: (items: { meta: UploadMeta; video: File; thumbnail: File | null; captions: File | null }[]) => Promise<{ name: string; reason: string }[]>
+  queueList: () => Promise<QueueSnapshot>
+  queueAct: (id: string, action: JobAction) => Promise<void>
+  onQueue: (callback: (snapshot: QueueSnapshot) => void) => () => void
   signIn: () => Promise<Account>
   accounts: () => Promise<Account[]>
   signOut: (id: string) => Promise<{ revoked: boolean }>

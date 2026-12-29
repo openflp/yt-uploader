@@ -11,6 +11,7 @@ export const useRightPanel = create<{
   open: boolean
   width: number
   toggle: () => void
+  show: () => void
   setWidth: (width: number) => void
 }>((set, get) => ({
   open: localStorage.getItem(OPEN_KEY) === '1',
@@ -18,6 +19,9 @@ export const useRightPanel = create<{
   toggle: () => {
     set({ open: !get().open })
     localStorage.setItem(OPEN_KEY, get().open ? '1' : '0')
+  },
+  show: () => {
+    if (!get().open) get().toggle()
   },
   setWidth: (width) => {
     set({ width: Math.min(RIGHT_MAX, Math.max(RIGHT_MIN, Math.round(width))) })

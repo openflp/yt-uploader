@@ -1,10 +1,10 @@
 import { useI18n } from '@/shared/i18n'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { RIGHT_MAX, RIGHT_MIN, useRightPanel } from './model'
 import { SIDEBAR_WIDTH_DEFAULT } from '@/shared/lib/sidebar-layout'
 import './right-panel.css'
 
-export function RightPanel() {
+export function RightPanel({ children }: { children?: ReactNode }) {
   const { pack } = useI18n()
   const { open, width, setWidth } = useRightPanel()
   const drag = (x: number) => {
@@ -56,6 +56,7 @@ export function RightPanel() {
         onPointerDown={(e) => e.button === 0 && drag(e.clientX)}
         onDoubleClick={() => setWidth(SIDEBAR_WIDTH_DEFAULT)}
       />
+      <div className="h-full overflow-y-auto">{children}</div>
     </aside>
   )
 }

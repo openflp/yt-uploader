@@ -23,7 +23,7 @@
 - `widgets`: onboarding, video-list, editor-tabs, upload-queue (right-panel)
 
 ## Очередь
-Состояния: `queued → validating → rendering → uploading → processing → thumbnail → playlist → done`, из любого `failed`, `paused`, `cancelled`.
+Реализовано в `services/queue.ts` (квота: `services/quota.ts`). Состояния: `queued → uploading → extras → done`, из активных `failed`, `paused`, `cancelled`. `extras` — обложка, плейлист, субтитры. Рендер добавится на этапе 4.
 - Очередь принадлежит main и пишется на диск атомарно после каждого перехода.
 - Загрузка возобновляемая (resumable upload): URI сессии сохраняется (зашифрованным) и переживает перезапуск.
 - Повтор с задержкой только для временных ошибок. Если исход неизвестен, сначала проверить канал, чтобы не создать дубль.

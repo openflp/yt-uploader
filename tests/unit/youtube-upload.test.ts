@@ -15,7 +15,7 @@ it('грузит файл по частям', async () => {
       ? new Response(null, { status: 308, headers: { range: `bytes=0-${CHUNK - 1}` } })
       : Response.json({ id: 'vid' })
   }) as typeof fetch
-  const id = await uploadVideo({ file, meta: { accountId: 'UC1', title: 't', description: '', privacy: 'private', forKids: false, tags: [], playlistId: '', captionLang: 'ru' }, token: async () => 'a', onProgress: () => {}, signal: new AbortController().signal, request })
+  const id = await uploadVideo({ file, meta: { accountId: 'UC1', title: 't', description: '', privacy: 'private', forKids: false, tags: [], playlistId: '', captionLang: 'ru', publishAt: '' }, token: async () => 'a', onProgress: () => {}, signal: new AbortController().signal, request })
   expect(id).toBe('vid')
   expect(ranges[1]).toBe(`bytes ${CHUNK}-${CHUNK + 9}/${CHUNK + 10}`)
 })

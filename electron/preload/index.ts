@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { AppApi } from '../../src/renderer/src/shared/api/window'
 import { initCustomTitlebar, launchLocale } from './titlebar'
 import type { LocaleId } from '@shared/i18n'
+import type { JobAction, QueueSnapshot } from '@shared/upload'
 import { IPC, RELEASES_URL, REPOSITORY_URL, type AppSettings, type AppSettingsSnapshot, type IpcChannel, type IpcContract, type MenuCommand, type UploadMeta } from '@shared/types'
 
 function invoke<C extends IpcChannel>(
@@ -49,15 +50,16 @@ const api = {
   allowWeakStorage: () => invoke(IPC.authAllowWeak),
   playlists: (accountId: string) => invoke(IPC.uploadPlaylists, accountId),
   // пути берутся только из файлов, выбранных пользователем
-  startUpload: (meta: UploadMeta, files: { video: File; thumbnail: File | null; captions: File | null }) => {
+  addToQueue: (items: { meta: UploadMeta; video: File; thumbnail: File | null; captions: File | null }[]) => {
     const path = (file: File | null) => (file ? webUtils.getPathForFile(file) : null)
-    return invoke(IPC.uploadStart, { ...meta, files: { video: webUtils.getPathForFile(files.video), thumbnail: path(files.thumbnail), captions: path(files.captions) } })
+    return invoke(IPC.queueAdd, items.map(({ meta, video, thumbnail, captions }) => ({ ...meta, files: { video: webUtils.getPathForFile(video), thumbnail: path(thumbnail), captions: path(captions) } })))
   },
-  cancelUpload: () => invoke(IPC.uploadCancel),
-  onUploadProgress: (callback: (fraction: number) => void): (() => void) => {
-    const listener = (_event: unknown, fraction: number) => callback(fraction)
-    ipcRenderer.on(IPC.uploadProgress, listener)
-    return () => ipcRenderer.removeListener(IPC.uploadProgress, listener)
+  queueList: () => invoke(IPC.queueList),
+  queueAct: (id: string, action: JobAction) => invoke(IPC.queueAct, { id, action }),
+  onQueue: (callback: (snapshot: QueueSnapshot) => void): (() => void) => {
+    const listener = (_event: unknown, snapshot: QueueSnapshot) => callback(snapshot)
+    ipcRenderer.on(IPC.queueChanged, listener)
+    return () => ipcRenderer.removeListener(IPC.queueChanged, listener)
   },
   signIn: () => invoke(IPC.authSignIn),
   accounts: () => invoke(IPC.authAccounts),

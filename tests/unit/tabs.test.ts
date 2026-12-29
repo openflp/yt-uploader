@@ -53,4 +53,16 @@ describe('вкладки', () => {
     expect(ids()).toEqual([only])
     expect(useTabs.getState().activeId).toBe(only)
   })
+
+  it('назад и вперёд ходят по страницам вкладки', () => {
+    const { activeId, setKind, go } = useTabs.getState()
+    const kind = () => useTabs.getState().tabs[0]!.kind
+    setKind(activeId, 'upload')
+    go(activeId, -1)
+    expect(kind()).toBe('new')
+    go(activeId, -1)
+    expect(kind()).toBe('new')
+    go(activeId, 1)
+    expect(kind()).toBe('upload')
+  })
 })

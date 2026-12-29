@@ -4,7 +4,8 @@ import { ImportIcon } from '@/shared/ui/icons'
 import { useI18n } from '@/shared/i18n'
 import { UploadForm } from '@/widgets/upload'
 import { AboutHost, SettingsHost } from './titlebar-dialogs'
-import { RightPanel } from '@/widgets/right-panel'
+import { RightPanel, useRightPanel } from '@/widgets/right-panel'
+import { UploadQueue } from '@/widgets/upload-queue'
 import { useCallback, useEffect, useState } from 'react'
 import { useWindowKeys } from './use-window-keys'
 
@@ -12,7 +13,6 @@ import { useWindowKeys } from './use-window-keys'
 import { Toaster } from '@/shared/ui/toast'
 import { VideoSidebar } from '@/widgets/video-sidebar'
 import { TooltipProvider } from '@/shared/ui/tooltip'
-import { useLibrary } from '@/features/library'
 import { useQuickPick } from '@/widgets/command-palette'
 import { CommandPalette } from '@/widgets/command-palette'
 import { SidebarResizer } from '@/widgets/sidebar-resizer'
@@ -29,6 +29,7 @@ import { shortcutMatches } from '@/features/settings'
 import { syncLocale } from '@/shared/i18n'
 import { useTabs } from '@/features/tabs'
 import { HomePage } from '@/widgets/home'
+import { PageFrame } from '@/widgets/page-frame'
 
 /**
  * Корневой компонент приложения: заголовок окна, боковая панель, редактор, плеер,
@@ -41,7 +42,6 @@ export function App() {
   useEffect(() => {
     if (quickPick) setPalette(true)
   }, [quickPick])
-  const activeKind = useTabs((state) => state.tabs.find((tab) => tab.id === state.activeId)?.kind)
   const [sidebar, setSidebar] = useState(readSidebarWidth)
   const [sidebarOpen, setSidebarOpen] = useState(readSidebarOpen)
   useWindowKeys(useCallback(() => setSidebarOpen((open) => !open), []))
@@ -65,7 +65,7 @@ export function App() {
       if (document.querySelector('.settings-window[data-state="open"]')) return
       if (shortcutMatches('new', event)) {
         event.preventDefault()
-        useLibrary.getState().select(null)
+        useTabs.getState().open('new')
         return
       }
       if (!shortcutMatches('palette', event)) return
@@ -96,7 +96,7 @@ export function App() {
   }, [])
 
   const { pack } = useI18n()
-  const { tabs, activeId, setKind } = useTabs()
+  const { tabs, activeId, setKind, go } = useTabs()
 
   return (
     <TooltipProvider delayDuration={300}>
@@ -113,13 +113,26 @@ export function App() {
           <VideoSidebar collapsed={!sidebarOpen} onPalette={() => setPalette(true)} />
           <SidebarResizer width={sidebar} onWidth={setSidebar} onOpenChange={setSidebarOpen} collapsed={!sidebarOpen} />
           <div className="editor">
-            {activeKind === 'new' ? <HomePage items={[{ id: 'upload', label: pack.uploadTitle, icon: <ImportIcon />, open: () => setKind(activeId, 'upload') }]} /> : null}
-            {tabs.filter((tab) => tab.kind === 'upload').map((tab) => (
-              <div key={tab.id} hidden={tab.id !== activeId} className="min-h-0 flex-1 overflow-y-auto"><UploadForm /></div>
-            ))}
+            {tabs.map((tab) => {
+              const active = tab.id === activeId
+              // форма не размонтируется при «назад», чтобы выбранные файлы не терялись
+              const hasUpload = [tab.kind, ...(tab.back ?? []), ...(tab.forward ?? [])].includes('upload')
+              return (
+                <div key={tab.id} hidden={!active} className={active ? 'flex min-h-0 flex-1 flex-col' : undefined}>
+                  <PageFrame
+                    title={tab.kind === 'upload' ? pack.uploadTitle : pack.tabNewTitle}
+                    onBack={tab.back?.length ? () => go(tab.id, -1) : undefined}
+                    onForward={tab.forward?.length ? () => go(tab.id, 1) : undefined}
+                  >
+                    {tab.kind === 'new' ? <HomePage items={[{ id: 'upload', label: pack.uploadTitle, icon: <ImportIcon />, open: () => setKind(tab.id, 'upload') }]} /> : null}
+                    {hasUpload ? <div hidden={tab.kind !== 'upload'}><UploadForm onQueued={useRightPanel.getState().show} /></div> : null}
+                  </PageFrame>
+                </div>
+              )
+            })}
             <Toaster />
           </div>
-          <RightPanel />
+          <RightPanel><UploadQueue /></RightPanel>
         </div>
         <EditMenu />
         <CommandPalette open={palette} onClose={() => setPalette(false)} />

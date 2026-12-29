@@ -6,6 +6,9 @@ export type TabKind = 'new' | 'upload'
 export interface Tab {
   id: number
   kind: TabKind
+  /** История страниц вкладки для стрелок назад и вперёд. */
+  back?: TabKind[]
+  forward?: TabKind[]
 }
 
 interface TabsState {
@@ -16,6 +19,7 @@ interface TabsState {
   close: (id: number) => void
   select: (id: number) => void
   setKind: (id: number, kind: TabKind) => void
+  go: (id: number, step: -1 | 1) => void
   /** Переставляет вкладку на место другой. */
   move: (id: number, targetId: number) => void
 }
@@ -46,7 +50,19 @@ export const useTabs = create<TabsState>((set) => ({
       const activeId = state.activeId === id ? neighborOf(state.tabs, id)!.id : state.activeId
       return { tabs, activeId }
     }),
-  setKind: (id, kind) => set((state) => ({ tabs: state.tabs.map((tab) => (tab.id === id ? { ...tab, kind } : tab)) })),
+  setKind: (id, kind) =>
+    set((state) => ({ tabs: state.tabs.map((tab) => (tab.id === id && tab.kind !== kind ? { ...tab, kind, back: [...(tab.back ?? []), tab.kind], forward: [] } : tab)) })),
+  go: (id, step) =>
+    set((state) => ({
+      tabs: state.tabs.map((tab) => {
+        const from = (step < 0 ? tab.back : tab.forward) ?? []
+        const kind = from[from.length - 1]
+        if (tab.id !== id || !kind) return tab
+        const rest = from.slice(0, -1)
+        const other = [...((step < 0 ? tab.forward : tab.back) ?? []), tab.kind]
+        return { ...tab, kind, back: step < 0 ? rest : other, forward: step < 0 ? other : rest }
+      })
+    })),
   select: (id) => set((state) => (state.tabs.some((tab) => tab.id === id) ? { activeId: id } : state)),
   move: (id, targetId) =>
     set((state) => {

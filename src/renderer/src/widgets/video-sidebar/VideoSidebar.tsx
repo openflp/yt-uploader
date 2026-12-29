@@ -1,4 +1,5 @@
 import { useLibrary } from '@/features/library'
+import { useTabs } from '@/features/tabs'
 import { FadeText } from '@/shared/ui/fade-text'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu'
 import { useI18n } from '@/shared/i18n'
@@ -28,7 +29,7 @@ export function VideoSidebar({ collapsed, onPalette }: { collapsed: boolean; onP
   const paletteKey = shortcutOf('palette')
   return (
     <aside className="sidebar" aria-hidden={collapsed} inert={collapsed ? true : undefined}>
-      <button type="button" className="sidebar-search sidebar-new" onClick={() => select(null)}>
+      <button type="button" className="sidebar-search sidebar-new" onClick={() => useTabs.getState().open('new')}>
         <PlusIcon />
         <span>{pack.uiNew}</span>
         {newKey ? <ShortcutKeys className="sidebar-search-key" shortcut={formatChord(newKey)} /> : null}

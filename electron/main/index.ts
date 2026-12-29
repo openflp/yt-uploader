@@ -14,12 +14,14 @@ import { restoreWindow } from '../services/window-state'
 import { fetchVersions } from '../services/updates'
 import { createIpcHandle, isTrustedSender, type AppPage } from '../services/ipc'
 import { log } from '../services/log'
-import { applyExtras, listPlaylists } from '../services/youtube-extras'
+import { createQueue } from '../services/queue'
+import { createQuota } from '../services/quota'
+import { applyExtra, findUploaded, listPlaylists } from '../services/youtube-extras'
 import { uploadVideo } from '../services/youtube-upload'
 import { writeFileAtomic } from '../services/atomic-file'
 import { createSecretStore, safeStorageCrypto } from '../services/secrets'
 import { createYouTubeAuth } from '../services/youtube-auth'
-import { assertAppSettings, assertBoolean, assertCloseConfirm, assertLocale, assertNone, assertAccountId, assertJsonPath, assertUploadMeta, assertReleaseTag, assertReleasesUrl, assertRepositoryUrl, assertTextExport, issueReportUrl } from '../services/validate'
+import { assertAppSettings, assertBoolean, assertCloseConfirm, assertLocale, assertNone, assertAccountId, assertJsonPath, assertUploadBatch, assertJobAction, assertReleaseTag, assertReleasesUrl, assertRepositoryUrl, assertTextExport, issueReportUrl } from '../services/validate'
 
 const here = dirname(fileURLToPath(import.meta.url))
 
@@ -431,28 +433,26 @@ function registerIpc(): void {
     if ((await stat(file)).size > 16_384) throw new Error('auth/bad-client-file')
     await auth.importClient((await readFile(file, 'utf8')).replace(/^\uFEFF/, ''))
   }
-  let upload: AbortController | null = null
-  handle(IPC.uploadPlaylists, assertAccountId, async (id) => listPlaylists(await auth.accessToken(id)))
-  handle(IPC.uploadStart, assertUploadMeta, async (meta, event) => {
-    if (upload) throw new Error('upload/busy')
-    upload = new AbortController()
-    try {
-      const id = await uploadVideo({
-        file: meta.files.video,
-        meta,
-        signal: upload.signal,
-        token: () => auth.accessToken(meta.accountId),
-        onProgress: (fraction) => { if (!event.sender.isDestroyed()) event.sender.send(IPC.uploadProgress, fraction) }
-      })
-      return { id, failed: await applyExtras(id, meta, await auth.accessToken(meta.accountId)) }
-    } catch (error) {
-      if (upload.signal.aborted) throw new Error('upload/cancelled')
-      throw error
-    } finally {
-      upload = null
-    }
+  const userData = app.getPath('userData')
+  const queue = createQueue({
+    file: join(userData, 'queue.json'),
+    secrets,
+    quota: createQuota(join(userData, 'quota.json')),
+    token: (id) => auth.accessToken(id),
+    upload: uploadVideo,
+    extra: applyExtra,
+    find: findUploaded,
+    onChange: () => { if (win && !win.isDestroyed()) win.webContents.send(IPC.queueChanged, queue.snapshot()) },
+    onError: (error) => log.warn('Upload', error)
   })
-  handle(IPC.uploadCancel, assertNone, () => upload?.abort())
+  handle(IPC.uploadPlaylists, assertAccountId, async (id) => listPlaylists(await auth.accessToken(id)))
+  handle(IPC.queueAdd, assertUploadBatch, (requests) => queue.add(requests))
+  // очередь стартует, когда интерфейс уже может показать её и уведомить об итоге
+  handle(IPC.queueList, assertNone, () => {
+    queue.start()
+    return queue.snapshot()
+  })
+  handle(IPC.queueAct, assertJobAction, ({ id, action }) => queue.act(id, action))
   handle(IPC.authImportPath, assertJsonPath, async (file) => (await importClientFile(file), true))
   handle(IPC.authCancel, assertNone, () => auth.cancel())
   handle(IPC.authSetActive, assertAccountId, (id) => auth.setActive(id))
@@ -470,7 +470,10 @@ function registerIpc(): void {
   })
   handle(IPC.authSignIn, assertNone, () => auth.signIn())
   handle(IPC.authAccounts, assertNone, () => auth.accounts())
-  handle(IPC.authSignOut, assertAccountId, (id) => auth.signOut(id))
+  handle(IPC.authSignOut, assertAccountId, (id) => {
+    queue.removeAccount(id)
+    return auth.signOut(id)
+  })
 
   handle(IPC.appVersion, assertNone, () => app.getVersion())
   handle(IPC.checkUpdates, assertNone, async () => ({ current: app.getVersion(), versions: await fetchVersions() }))
