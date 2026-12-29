@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { useTabs } from '../../src/renderer/src/features/tabs/store'
+import { neighborOf, useTabs } from '../../src/renderer/src/features/tabs/store'
 
 const initial = useTabs.getState()
 const ids = () => useTabs.getState().tabs.map((tab) => tab.id)
@@ -22,6 +22,28 @@ describe('вкладки', () => {
     expect(useTabs.getState().activeId).toBe(third)
     useTabs.getState().close(third!)
     expect(useTabs.getState().activeId).toBe(first)
+  })
+
+  it('соседняя пропускает те, что уже закрываются', () => {
+    useTabs.getState().open('home')
+    useTabs.getState().open('home')
+    const [first, second, third] = ids()
+    const { tabs } = useTabs.getState()
+    expect(neighborOf(tabs, second!, new Set([third!]))?.id).toBe(first)
+    expect(neighborOf(tabs, first!, new Set([second!]))?.id).toBe(third)
+  })
+
+  it('переставляет вкладку на место другой, активная не меняется', () => {
+    useTabs.getState().open('home')
+    useTabs.getState().open('home')
+    const [first, second, third] = ids()
+    useTabs.getState().move(first!, third!)
+    expect(ids()).toEqual([second, third, first])
+    useTabs.getState().move(first!, second!)
+    expect(ids()).toEqual([first, second, third])
+    useTabs.getState().move(first!, 999)
+    expect(ids()).toEqual([first, second, third])
+    expect(useTabs.getState().activeId).toBe(third)
   })
 
   it('последнюю не закрывает, чужой id не выбирает', () => {

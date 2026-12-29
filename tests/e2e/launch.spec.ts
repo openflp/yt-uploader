@@ -25,11 +25,12 @@ test('приложение запускается, IPC отвечает, нас�
         middle
       )
     }
-    for (const shift of await offsets('.cet-titlebar button:not(.tab-close) svg')) expect(Math.abs(shift)).toBeLessThanOrEqual(0.5)
-    for (const shift of await offsets('.tab-name .fade-text, .tab-close svg')) expect(Math.abs(shift - 1.5)).toBeLessThanOrEqual(0.5)
-    // вкладка начинается за скруглением блока, «+» не налезает на правые кнопки
+    for (const shift of await offsets('.cet-titlebar button:not(.tab-close, .tab-name) svg')) expect(Math.abs(shift)).toBeLessThanOrEqual(0.5)
+    for (const shift of await offsets('.tab-name .fade-text, .tab-name svg, .tab-close svg')) expect(Math.abs(shift - 1.5)).toBeLessThanOrEqual(0.5)
+    // список вкладок стоит перед ними, «+» не налезает на правые кнопки
     const box = async (selector: string) => (await page.locator(selector).boundingBox())!
-    expect((await box('.tab')).x).toBe((await box('.editor')).x + 24)
+    const more = await box('.tab-more')
+    expect((await box('.tab')).x).toBeGreaterThan(more.x + more.width)
     const plus = await box('.tab-new')
     expect((await box('#tpl-titlebar-panels-host')).x).toBeGreaterThanOrEqual(plus.x + plus.width)
     await page.locator('.tab-new').click()
@@ -42,7 +43,7 @@ test('приложение запускается, IPC отвечает, нас�
     for (let i = 0; i < 10; i += 1) await page.locator('.tab-new').click()
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setSize(960, 600))
     await expect(page.locator('.tab.active')).toBeInViewport({ ratio: 0.99 })
-    // вкладки не помещаются: есть кнопка со списком всех вкладок
+    // кнопка перед вкладками открывает список всех вкладок
     await page.locator('.tab-more').click()
     await expect(page.getByRole('menuitem')).toHaveCount(await tabs.count())
     await page.keyboard.press('Escape')

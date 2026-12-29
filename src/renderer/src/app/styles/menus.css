@@ -247,24 +247,20 @@
 
 .workspace.sb-drag,
 .workspace.sb-drag .sidebar,
-.workspace.sb-drag .sidebar + .resizer,
-.workspace.rp-drag .right-panel,
-.workspace.rp-drag .right-resizer {
+.workspace.sb-drag .sidebar + .resizer {
   transition: none;
 }
 
 /* Sidebar скрыт: слева у блока полный отступ от края окна (едет вместе с закрытием панели). */
 .workspace.sidebar-closed .editor { margin-left: var(--editor-gap); }
 
-/* Анимация боковых панелей (левой и правой).
+/* Анимация боковой панели (правая навесная, она в widgets/right-panel).
    Панель всегда сохраняет полную ширину (--sbw), поэтому её содержимое (включая кнопку «Очистить»)
    не смещается и не сжимается.
    При закрытии место в раскладке освобождается отрицательным margin-right, а панель одновременно
-   обрезается справа налево через clip-path: край панели перемещается вместе с краем редактора.
-   Правая панель делает то же самое зеркально. */
+   обрезается справа налево через clip-path: край панели перемещается вместе с краем редактора. */
 
-.sidebar,
-.workspace > .right-panel {
+.sidebar {
   clip-path: inset(0 0 0 0);
   transition: width var(--sb-dur) var(--sb-ease),
     margin-left var(--sb-dur) var(--sb-ease),
@@ -330,14 +326,7 @@
   clip-path: inset(0 100% 0 0);
 }
 
-.workspace > .right-panel.closed {
-  margin-right: 0;
-  margin-left: calc(var(--rpw-fit) * -1);
-  clip-path: inset(0 0 0 100%);
-}
-
-.workspace.sidebar-closed .sidebar,
-.workspace > .right-panel.closed {
+.workspace.sidebar-closed .sidebar {
   visibility: hidden;
   pointer-events: none;
   /* Свойство visibility отключается только после завершения анимации. */
@@ -357,8 +346,7 @@
   transition-delay: 0s;
 }
 
-.workspace.sidebar-closed .sidebar + .resizer,
-.workspace > .resizer.right-closed {
+.workspace.sidebar-closed .sidebar + .resizer {
   width: 0;
   margin: 0;
   opacity: 0;

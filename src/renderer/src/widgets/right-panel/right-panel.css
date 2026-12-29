@@ -1,12 +1,49 @@
-/* Вид как у левой панели, но начинается под заголовком окна */
-.right-panel { flex: none; align-self: stretch; min-height: 0; margin: 0 var(--editor-gap) var(--editor-gap) calc(var(--editor-gap) / 2); background: var(--bg); color: var(--text); border-radius: var(--r-card); }
-/* При крупном масштабе окно в CSS-пикселях уже: правая панель уступает место редактору (не уже 220px). */
-:root { --sbw-fit: min(var(--sbw), 100vw - 320px); }
-/* Обе панели открыты: левая не шире, чем позволяют редактор и минимум правой (220px). */
-:root:has(.workspace > .right-panel:not(.closed)) { --sbw-fit: min(var(--sbw), 100vw - 540px); }
-.workspace > .right-panel { --rpw-fit: min(var(--rpw), max(220px, 100vw - var(--sbw-fit) - 320px)); width: var(--rpw-fit); }
+/* Навесная панель: лежит поверх редактора справа, начинается под заголовком окна и выезжает из-за края. */
+.workspace { position: relative; }
+
+.workspace > .right-panel {
+  --rpw-fit: min(var(--rpw), max(220px, 100vw - var(--sbw-fit) - 320px));
+
+  position: absolute;
+  z-index: var(--z-sticky);
+  top: 0;
+  right: var(--editor-gap);
+  bottom: var(--editor-gap);
+  width: var(--rpw-fit);
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: var(--shadow-lift);
+  transition: translate var(--sb-dur) var(--sb-ease), visibility 0s;
+}
+
 .workspace.sidebar-closed > .right-panel { --rpw-fit: min(var(--rpw), max(220px, 100vw - 320px)); }
-.workspace:has(> .right-panel:not(.closed)) > .editor { margin-right: calc(var(--editor-gap) / 2); }
+
+.workspace > .right-panel.closed {
+  translate: calc(100% + var(--editor-gap) * 2) 0;
+  visibility: hidden;
+  pointer-events: none;
+  box-shadow: none;
+  /* visibility отключается только после того, как панель уехала */
+  transition: translate var(--sb-dur) var(--sb-ease), visibility 0s linear var(--sb-dur);
+}
+
+.workspace.rp-drag > .right-panel { transition: none; }
+
+/* ручка ширины на левом краю панели */
+.right-panel > .right-resizer {
+  position: absolute;
+  top: var(--r-panel);
+  bottom: var(--r-panel);
+  left: -1px;
+  margin: 0;
+}
+
+/* При крупном масштабе окно в CSS-пикселях уже: левая панель уступает место редактору. */
+:root { --sbw-fit: min(var(--sbw), 100vw - 320px); }
+
 .bell-btn { position: relative; }
 .bell-btn i { position: absolute; top: 3px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--danger); }
 .notice-menu { width: 300px; max-height: 360px; overflow-y: auto; }

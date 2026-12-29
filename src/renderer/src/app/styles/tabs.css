@@ -15,6 +15,10 @@
 }
 
 .tab-list {
+  --tab-side: 6px;
+  --cut-start: 0px;
+  --cut-end: 0px;
+
   display: flex;
   height: calc(100% - 6px);
   min-width: 0;
@@ -22,21 +26,26 @@
   scrollbar-width: none;
   /* поля под нижние скругления: без них прокрутка обрезала бы их */
   padding: 0 var(--r-tab);
-  /* первая вкладка отступает на два радиуса: угол блока и её нижнее скругление не пересекаются */
-  margin: 0 calc(6px - var(--r-tab)) 0 var(--r-tab);
+  /* от вкладок до кнопок по бокам по --tab-side: поля под скругления заходят под кнопки */
+  margin: 0 calc(var(--tab-side) - var(--r-tab));
   /* с запасом на затухание края: активная вкладка не должна уходить под него */
   scroll-padding-inline: 24px;
   --fade-start: 0px;
   --fade-end: 0px;
-  mask-image: linear-gradient(90deg, transparent, black var(--fade-start), black calc(100% - var(--fade-end)), transparent);
+  mask-image: linear-gradient(90deg, transparent var(--cut-start), black calc(var(--cut-start) + var(--fade-start)), black calc(100% - var(--cut-end) - var(--fade-end)), transparent calc(100% - var(--cut-end)));
   box-sizing: border-box;
 }
 
-.tab-list[data-more-start] { --fade-start: 24px; }
+/* затухание начинается от кнопки, а не под ней */
+.tab-list[data-more-start] {
+  --fade-start: 24px;
+  --cut-start: calc(var(--r-tab) - var(--tab-side));
+}
 
-.tab-list[data-more-end] { --fade-end: 24px; }
-
-.tab-strip.sidebar-closed .tab-list { margin-left: calc(var(--r-tab) * -1); }
+.tab-list[data-more-end] {
+  --fade-end: 24px;
+  --cut-end: calc(var(--r-tab) - var(--tab-side));
+}
 
 .tab {
   /* содержимое и плашка наведения стоят на 1,5px ниже кнопок заголовка (как в Obsidian): ближе к середине самой вкладки */
@@ -51,7 +60,8 @@
   flex: 0 1 180px;
   /* без явной ширины контейнер не даёт списку размера по содержимому */
   width: 180px;
-  min-width: 90px;
+  /* предел сжатия: одна иконка */
+  min-width: 36px;
   container-type: inline-size;
   border-radius: var(--r-tab) var(--r-tab) 0 0;
   color: var(--muted);
@@ -71,6 +81,8 @@
 }
 
 .tab.active {
+  /* рядом с иконкой всегда остаётся место под крестик */
+  min-width: 64px;
   background: var(--bg);
   color: var(--text);
 }
@@ -114,10 +126,16 @@
 }
 
 .tab-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   flex: 1;
   min-width: 0;
   height: 100%;
-  padding: 0 6px 0 12px;
+  /* содержимое не торчит из растущей вкладки: иначе список получал лишнюю прокрутку и все вкладки дёргались */
+  overflow: clip;
+  /* отступ слева плавно уменьшается вместе с вкладкой и в самой узкой ставит иконку по центру */
+  padding: 0 6px 0 min(12px, calc(50cqi - 7.5px));
   border: 0;
   background: none;
   color: inherit;
@@ -126,7 +144,13 @@
   white-space: nowrap;
 }
 
-.tab-name .fade-text { display: block; }
+.tab-name .app-icon { flex: none; }
+
+.tab-name .fade-text {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
 
 .tab-close {
   display: grid;
@@ -142,6 +166,16 @@
   color: var(--muted);
 }
 
+/* крестик: у активной всегда, у остальных при наведении и переходе с клавиатуры; место под него сохраняется */
+.tab .tab-close {
+  opacity: 0;
+  transition: opacity var(--dur-1) var(--ease-std);
+}
+
+.tab.active .tab-close,
+.tab:hover .tab-close,
+.tab:has(:focus-visible) .tab-close { opacity: 1; }
+
 .tab-close:hover {
   background: var(--line);
   color: var(--text);
@@ -150,21 +184,76 @@
 /* узкая вкладка: крестик только у активной, чтобы осталось место названию */
 @container (max-width: 90px) {
   .tab:not(.active) .tab-close { display: none; }
-  .tab-name { padding-left: 8px; }
+}
+
+/* совсем узкая: только иконка, у активной ещё крестик */
+@container (max-width: 72px) {
+  .tab-name { padding-right: 0; }
+  .tab-name .fade-text { display: none; }
+  .tab .tab-close { margin-right: 6px; }
+}
+
+/* уже любой открытой вкладки: бывает только во время анимации, крестику здесь нет места */
+@container (max-width: 40px) {
+  .tab .tab-close { display: none; }
+}
+
+/* перетаскивание: взятая вкладка поверх остальных, соседние расступаются плавно */
+.tab { user-select: none; }
+
+.tab-list.dragging .tab:not(.dragged) { transition: transform var(--dur-2) var(--ease-std); }
+
+.tab-list.dragging .tab:not(.active)::before,
+.tab-list.dragging .tab:not(.active)::after { opacity: 0; }
+
+.tab.dragged { z-index: 1; }
+
+/* появление и исчезновение: вкладка растёт из нуля и схлопывается обратно, соседние сдвигаются плавно */
+.tab.entering { animation: tab-in var(--dur-2) var(--ease-std); }
+
+.tab.closing {
+  animation: tab-out var(--dur-2) var(--ease-std) forwards;
+  pointer-events: none;
+}
+
+/* содержимое не вылезает из узкой вкладки, а нижние скругления активной остаются видны */
+.tab.entering,
+.tab.closing { clip-path: inset(0 calc(var(--r-tab) * -1)); }
+
+@keyframes tab-in {
+  from {
+    flex-basis: 0;
+    width: 0;
+    min-width: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes tab-out {
+  to {
+    flex-basis: 0;
+    width: 0;
+    min-width: 0;
+    opacity: 0;
+  }
 }
 
 /* по средней линии заголовка, как остальные кнопки */
 .tab-new {
+  position: relative;
+  z-index: 1;
   flex: none;
   align-self: center;
   -webkit-app-region: no-drag;
 }
 
-/* список вкладок: появляется, когда они не помещаются */
+/* список вкладок: стоит перед ними */
 .tab-more {
+  position: relative;
+  z-index: 1;
   flex: none;
   align-self: center;
-  margin-left: 2px;
+  margin: 0 0 0 6px;
   -webkit-app-region: no-drag;
 }
 

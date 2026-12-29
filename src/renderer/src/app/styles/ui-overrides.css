@@ -23,9 +23,10 @@
 
 /* ── Панели ── */
 
-.sidebar,
-/* угол блока равен скруглению вкладок: они стоят на одной кромке */
-.editor { border-radius: var(--r-tab); }
+.sidebar { border-radius: var(--r-tab); }
+
+/* основной блок скруглён так же, как правая панель поверх него */
+.editor { border-radius: var(--r-panel); }
 
 /* ── Кнопки ── */
 

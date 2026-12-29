@@ -91,8 +91,7 @@ export function SidebarResizer({
         // Старт от видимой ширины, предел — пока редактор не уже 240px (правая панель может сжаться до 220px).
         const size = (selector: string) => workspace?.querySelector<HTMLElement>(selector)?.offsetWidth ?? 0
         const shown = size(':scope > .sidebar') || live.current
-        const right = size(':scope > .right-panel:not(.closed)')
-        const max = shown + Math.max(0, size(':scope > .editor') - 240) + Math.max(0, right - 220)
+        const max = shown + Math.max(0, size(':scope > .editor') - 240)
         const start = { x: event.clientX, width: shown }
         let hidden = false
         let timer = 0

@@ -26,6 +26,7 @@ import {
   GlobeIcon as RxGlobeIcon,
   GroupIcon as RxGroupIcon,
   HamburgerMenuIcon as RxHamburgerMenuIcon,
+  HomeIcon as RxHomeIcon,
   KeyboardIcon as RxKeyboardIcon,
   MagnifyingGlassIcon as RxMagnifyingGlassIcon,
   PlusIcon as RxPlusIcon,
@@ -67,6 +68,7 @@ export const ExpandIcon = icon(RxEnterFullScreenIcon)
 export const ShrinkIcon = icon(RxExitFullScreenIcon)
 export const MenuIcon = icon(RxHamburgerMenuIcon)
 export const ChevronDownIcon = icon(RxChevronDownIcon)
+export const HomeIcon = icon(RxHomeIcon)
 export const ArrowLeftIcon = icon(RxArrowLeftIcon)
 export const ArrowRightIcon = icon(RxArrowRightIcon)
 export const CheckIcon = icon(RxCheckIcon)

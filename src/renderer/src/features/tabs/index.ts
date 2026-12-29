@@ -1,1 +1,1 @@
-export { useTabs, type Tab, type TabKind } from './store'
+export { useTabs, neighborOf, type Tab, type TabKind } from './store'

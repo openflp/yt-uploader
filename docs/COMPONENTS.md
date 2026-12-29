@@ -45,7 +45,7 @@
 - `widgets/titlebar/titlebar.tsx` — TitleBar 
 - `widgets/titlebar/zoom-bubble.tsx` — ZoomBubble 
 - `widgets/right-panel/BellButton.tsx` — BellButton 
-- `widgets/right-panel/RightPanel.tsx` — RightPanel 
+- `widgets/right-panel/RightPanel.tsx` — RightPanel: навесная панель поверх редактора 
 - `widgets/right-panel/RightToggle.tsx` — RightToggle 
 - `widgets/settings/SettingsDialog.tsx` — SettingsDialog 
 - `widgets/settings/language-page.tsx` — LanguagePage 
@@ -67,5 +67,6 @@
 - `widgets/settings/use-side-width.ts` — useSideWidth
 - `widgets/settings/use-shortcut-capture.ts` — useShortcutCapture
 - `features/tabs/store.ts` — useTabs: вкладки основного блока; новый тип страницы добавляется в TabKind
-- `widgets/titlebar/tab-strip.tsx` — TabStrip
+- `widgets/titlebar/tab-strip.tsx` — TabStrip: кнопка списка, вкладки с иконками, анимация открытия и закрытия
+- `widgets/titlebar/use-tab-drag.ts` — useTabDrag: перестановка вкладок мышью
 - `widgets/home/home-page.tsx` — HomePage
