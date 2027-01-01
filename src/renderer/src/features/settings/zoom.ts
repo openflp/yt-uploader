@@ -1,10 +1,10 @@
 // Масштаб интерфейса: одна точка изменения для клавиш, меню и окошка масштаба.
 import { UI_SCALES } from '@shared/types'
-import { getAppSettings, setAppSetting, subscribeAppSettings } from '@/shared/model/app-settings'
+import { getAppSettings, setAppSetting, subscribeAppSettings } from './app-settings'
 
-export const ZOOM_EVENT = 'tpl-zoom'
+export const ZOOM_EVENT = 'mte-zoom'
 
-function nextScale(current: number, direction: 1 | -1): number {
+export function nextScale(current: number, direction: 1 | -1): number {
   const next = direction > 0 ? UI_SCALES.find((value) => value > current) : [...UI_SCALES].reverse().find((value) => value < current)
   return next ?? current
 }
@@ -25,7 +25,7 @@ export function resetZoom(): void {
 
 // CSS нужен масштаб там, где рядом стоят системные элементы, которые вместе со страницей не растут.
 export function syncZoomVar(): () => void {
-  const paint = () => document.documentElement.style.setProperty('--tpl-zoom', String(getAppSettings().settings.uiScale / 100))
+  const paint = () => document.documentElement.style.setProperty('--mte-zoom', String(getAppSettings().settings.uiScale / 100))
   paint()
   return subscribeAppSettings(paint)
 }

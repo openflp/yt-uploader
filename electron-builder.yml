@@ -1,18 +1,33 @@
-appId: io.github.openflp.ytuploader
-productName: YT Uploader
+appId: com.musictageditor.app
+productName: Music Tag Editor
+copyright: Copyright © 2026 Open FLP
 directories:
   output: release
   buildResources: build
 files:
   - out/**
   - package.json
+  - LICENSE
+  - THIRD_PARTY_NOTICES.md
+  - licenses/**
 asar: true
+extraFiles:
+  - from: licenses
+    to: licenses
+  - from: THIRD_PARTY_NOTICES.md
+    to: licenses/THIRD_PARTY_NOTICES.md
+# essentia.js WASM: the module is embedded in the worker, the separate .wasm is unpacked because Chromium cannot read it from asar.
 asarUnpack:
+  - "**/*.wasm"
   # koffi: native module for Windows efficiency mode.
   - "**/node_modules/@koromix/**"
 npmRebuild: false
 win:
   icon: src/renderer/public/icon.ico
+  # The Explorer context menu entries point to this file (build/installer.nsh), not to an icon resource inside the exe.
+  extraResources:
+    - from: src/renderer/public/icon.ico
+      to: icon.ico
   target:
     - nsis
   artifactName: ${productName}-${version}-win-${arch}.${ext}
@@ -20,13 +35,14 @@ nsis:
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
-  # Application language and shortcut options. Script: build/installer.nsh.
+  # Application language, optional tasks page and Explorer context menu entries (fileAssociations is not used because
+  # it would make the program the default app for audio). Script: build/installer.nsh.
   include: build/installer.nsh
 mac:
   icon: src/renderer/public/icon.png
   target:
     - dmg
-  category: public.app-category.utilities
+  category: public.app-category.music
   # Ad-hoc signature: Apple Silicon does not run unsigned code. Hardened Runtime is off because with an ad-hoc
   # signature it blocks the Electron frameworks from loading.
   identity: "-"
@@ -37,13 +53,13 @@ linux:
   icon: build/icons
   desktop:
     entry:
-      StartupWMClass: yt-uploader
+      StartupWMClass: music-tag-editor
   target:
     - AppImage
     - deb
-  category: Utility
+  category: Audio
   artifactName: ${productName}-${version}-linux-${arch}.${ext}
-  maintainer: YT Uploader
+  maintainer: Music Tag Editor
 
 # Explicit dependencies: each list replaces the electron-builder defaults and is checked by CI in a clean container.
 deb:

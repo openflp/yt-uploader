@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import type { ViteDevServer } from 'vite'
 import react from '@vitejs/plugin-react'
+import { browserEssentiaWasm } from './electron/essentia-wasm'
 
 function copyTitlebarTheme() {
   return {
@@ -18,6 +19,17 @@ function copyTitlebarTheme() {
   }
 }
 
+function essentiaWasmBrowser() {
+  return {
+    name: 'essentia-wasm-browser',
+    enforce: 'pre' as const,
+    transform(code: string, id: string) {
+      const file = id.split('?')[0]?.replace(/\\/g, '/')
+      if (!file?.endsWith('essentia.js/dist/essentia-wasm.es.js')) return null
+      return { code: browserEssentiaWasm(code), map: null }
+    }
+  }
+}
 
 function keepDevWatcherAlive() {
   return {
@@ -43,7 +55,8 @@ export default defineConfig({
     build: {
       rollupOptions: {
         input: {
-          index: resolve('electron/main/index.ts')
+          index: resolve('electron/main/index.ts'),
+          writer: resolve('electron/main/writer.ts')
         },
         output: {
           entryFileNames: '[name].js'
@@ -80,12 +93,13 @@ export default defineConfig({
         '@shared': resolve('shared')
       }
     },
-    plugins: [keepDevWatcherAlive(), react(), tailwindcss()],
+    plugins: [essentiaWasmBrowser(), keepDevWatcherAlive(), react(), tailwindcss()],
     optimizeDeps: {
-      exclude: []
+      exclude: ['essentia.js']
     },
     worker: {
-      format: 'es'
+      format: 'es',
+      plugins: () => [essentiaWasmBrowser()]
     }
   }
 })

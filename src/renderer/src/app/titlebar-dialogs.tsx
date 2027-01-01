@@ -7,7 +7,7 @@ import { useI18n } from '@/shared/i18n'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 
 function isSettingsSection(value: unknown): value is SettingsSection {
-  return value === 'language' || value === 'shortcuts' || value === 'system' || value === 'updates'
+  return value === 'account' || value === 'uploads' || value === 'appearance' || value === 'language' || value === 'shortcuts' || value === 'system' || value === 'updates'
 }
 
 /** Диалог настроек: открывается кнопкой в заголовке, из меню, палитры и по сочетанию клавиш. */

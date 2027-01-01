@@ -33,16 +33,16 @@ function applyTitlebarHeight(bar: CustomTitlebar): void {
   syncTitlebarOverlayVars()
 }
 
-// Язык, выбранный в установщике, main передаёт аргументом окна (--tpl-locale=ru|en).
+// Язык, выбранный в установщике, main передаёт аргументом окна (--mte-locale=ru|en).
 export function launchLocale(): LocaleId | null {
-  const arg = process.argv.find((item) => item.startsWith('--tpl-locale='))
-  const value = arg?.slice('--tpl-locale='.length)
+  const arg = process.argv.find((item) => item.startsWith('--mte-locale='))
+  const value = arg?.slice('--mte-locale='.length)
   return value === 'ru' || value === 'en' ? value : null
 }
 
 function storedLocale(): LocaleId {
   try {
-    const raw = localStorage.getItem('tpl.locale')
+    const raw = localStorage.getItem('mte.locale')
     if (raw === 'en' || raw === 'ru') return raw
   } catch {
     // storage unavailable: берём язык установщика
@@ -90,7 +90,7 @@ export function initCustomTitlebar(): void {
     tooltips: windowTips(locale)
   }).then((bar) => {
     applyTitlebarHeight(bar)
-    window.addEventListener('tpl-locale', (event) => {
+    window.addEventListener('mte-locale', (event) => {
       const next = (event as CustomEvent).detail === 'en' ? 'en' : 'ru'
       applyWindowTips(bar, next)
     })

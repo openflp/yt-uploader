@@ -1,38 +1,57 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { neighborOf, useTabs, type TabKind } from '@/features/tabs'
+import { useBrowser } from '@/features/browser'
+import { useDrafts } from '@/features/drafts'
+import { dropBulk, isDirty, useBulk, useEdits } from '@/features/edit'
+import { useTabs, type TabKind } from '@/features/tabs'
 import { useI18n } from '@/shared/i18n'
+import { Button } from '@/shared/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { FadeText } from '@/shared/ui/fade-text'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu'
-import { CheckIcon, ChevronDownIcon, CloseIcon, ImportIcon, PlusIcon } from '@/shared/ui/icons'
+import { BulkIcon, CheckIcon, ChevronDownIcon, CloseIcon, ImportIcon, PlaylistIcon, PlusIcon, VideoIcon, BrowserIcon } from '@/shared/ui/icons'
 import { useTabDrag } from './use-tab-drag'
 
-const ICONS: Record<TabKind, typeof PlusIcon> = { new: PlusIcon, upload: ImportIcon }
+const ICONS: Record<TabKind, typeof PlusIcon> = { new: PlusIcon, upload: ImportIcon, video: VideoIcon, playlist: PlaylistIcon, bulk: BulkIcon, browser: BrowserIcon }
 
 export function TabStrip({ sidebarOpen }: { sidebarOpen: boolean }) {
   const { pack } = useI18n()
   const { tabs, activeId, open, close, select, move } = useTabs()
-  const names: Record<TabKind, string> = { new: pack.tabNewTitle, upload: pack.uploadTitle }
+  const drafts = useDrafts((state) => state.drafts)
+  const edits = useEdits((state) => state.edits)
+  const bulks = useBulk((state) => state.tabs)
+  const pages = useBrowser((state) => state.pages)
+  const [asking, setAsking] = useState<number | null>(null)
+  // вкладка называется так же, как её папка в sidebar
+  const nameOf = (tab: { id: number; kind: TabKind }) => {
+    if (tab.kind === 'new') return pack.tabNewTitle
+    if (tab.kind === 'bulk') return pack.bulkTitle
+    if (tab.kind === 'browser') return pages[tab.id]?.title || pack.browserTitle
+    const edit = edits[tab.id]
+    if (edit) return edit.form?.title || edit.title || pack.playlistNew
+    const draft = drafts[tab.id]
+    return draft?.files.length ? `${pack.uploadBatch} ${draft.n}` : pack.uploadTitle
+  }
   const list = useRef<HTMLDivElement>(null)
   const startDrag = useTabDrag(list, move)
-  // новые вкладки появляются с анимацией, один раз: иначе при перестановке она проигралась бы заново
-  const [settled, setSettled] = useState<ReadonlySet<number>>(() => new Set(tabs.map((tab) => tab.id)))
-  // закрываемая вкладка остаётся в списке, пока не доиграет анимацию
-  const [closing, setClosing] = useState<ReadonlySet<number>>(new Set())
-  const alive = tabs.filter((tab) => !closing.has(tab.id))
-
-  const requestClose = (id: number) => {
-    if (closing.has(id) || alive.length < 2) return
-    // без анимации animationend ждать незачем
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return close(id)
-    // соседняя вкладка становится активной сразу, не дожидаясь конца анимации
-    if (id === activeId) select(neighborOf(tabs, id, closing)!.id)
-    setClosing((set) => new Set(set).add(id))
-  }
-
-  const finishClose = (id: number) => {
+  const forget = (id: number) => {
     close(id)
-    setClosing((set) => new Set([...set].filter((item) => item !== id)))
+    useDrafts.getState().drop(id)
+    useEdits.getState().drop(id)
+    dropBulk(id)
   }
+
+  const requestClose = (id: number, confirmed = false) => {
+    if (tabs.length < 2) return
+    if (!confirmed && (drafts[id]?.files.length || isDirty(edits[id]) || bulks[id]?.running)) return setAsking(id)
+    forget(id)
+  }
+
+  // сочетание клавиш закрывает так же, как крестик: с тем же вопросом про несохранённое
+  useEffect(() => {
+    const onClose = () => requestClose(useTabs.getState().activeId)
+    window.addEventListener('yt-close-tab', onClose)
+    return () => window.removeEventListener('yt-close-tab', onClose)
+  })
 
   // колесо листает вкладки, края затухают там, где есть скрытые
   useEffect(() => {
@@ -52,14 +71,11 @@ export function TabStrip({ sidebarOpen }: { sidebarOpen: boolean }) {
     }
     update()
     node.addEventListener('scroll', update, { passive: true })
-    // ширина вкладок меняется анимацией: после неё скрытые края считаются заново
-    node.addEventListener('animationend', update)
     node.addEventListener('wheel', onWheel, { passive: false })
     const observer = new ResizeObserver(update)
     observer.observe(node)
     return () => {
       node.removeEventListener('scroll', update)
-      node.removeEventListener('animationend', update)
       node.removeEventListener('wheel', onWheel)
       observer.disconnect()
     }
@@ -74,7 +90,7 @@ export function TabStrip({ sidebarOpen }: { sidebarOpen: boolean }) {
     reveal()
     const observer = new ResizeObserver(reveal)
     observer.observe(node)
-    // новая вкладка растёт анимацией: прокрутка идёт за ней каждый кадр, а не прыгает в конце
+    // ширина активной вкладки меняется вместе с соседями: прокрутка идёт за ней
     if (tab) observer.observe(tab)
     return () => observer.disconnect()
   }, [activeId, tabs.length])
@@ -83,10 +99,10 @@ export function TabStrip({ sidebarOpen }: { sidebarOpen: boolean }) {
     const step = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0
     if (step) {
       event.preventDefault()
-      const index = alive.findIndex((tab) => tab.id === id)
-      const next = (index + step + alive.length) % alive.length
-      select(alive[next]!.id)
-      event.currentTarget.closest('[role="tablist"]')?.querySelectorAll<HTMLElement>('.tab:not(.closing) [role="tab"]')[next]?.focus()
+      const index = tabs.findIndex((tab) => tab.id === id)
+      const next = (index + step + tabs.length) % tabs.length
+      select(tabs[next]!.id)
+      event.currentTarget.closest('[role="tablist"]')?.querySelectorAll<HTMLElement>('.tab [role="tab"]')[next]?.focus()
     } else if (event.key === 'Delete') {
       event.preventDefault()
       requestClose(id)
@@ -103,7 +119,7 @@ export function TabStrip({ sidebarOpen }: { sidebarOpen: boolean }) {
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent className="tab-menu" align="start">
-          {alive.map((tab) => {
+          {tabs.map((tab) => {
             const Icon = ICONS[tab.kind]
             return (
               <DropdownMenuItem
@@ -117,8 +133,8 @@ export function TabStrip({ sidebarOpen }: { sidebarOpen: boolean }) {
                 }}
               >
                 <span className="tab-menu-mark">{tab.id === activeId ? <CheckIcon /> : null}</span>
-                <Icon />
-                <span className="tab-menu-name">{names[tab.kind]}</span>
+                {tab.kind === 'browser' && pages[tab.id]?.icon ? <img className="size-4 shrink-0 rounded-sm" src={pages[tab.id]!.icon} alt="" /> : <Icon />}
+                <span className="tab-menu-name">{nameOf(tab)}</span>
                 {/* крестик внутри пункта: щелчок по нему не должен выбирать вкладку и закрывать меню */}
                 <span
                   className="tab-close"
@@ -139,21 +155,13 @@ export function TabStrip({ sidebarOpen }: { sidebarOpen: boolean }) {
       <div ref={list} className="tab-list" role="tablist" aria-label={pack.tabs}>
         {tabs.map((tab) => {
           const Icon = ICONS[tab.kind]
-          const leaving = closing.has(tab.id)
-          const state = [tab.id === activeId && 'active', !settled.has(tab.id) && 'entering', leaving && 'closing']
           return (
             <div
               key={tab.id}
-              className={['tab', ...state].filter(Boolean).join(' ')}
+              className={tab.id === activeId ? 'tab active' : 'tab'}
               // в узкой вкладке остаётся одна иконка: название подсказывает title
-              title={names[tab.kind]}
-              aria-hidden={leaving || undefined}
+              title={nameOf(tab)}
               data-id={tab.id}
-              onAnimationEnd={(event) => {
-                if (event.target !== event.currentTarget) return
-                if (leaving) finishClose(tab.id)
-                else setSettled((set) => new Set(set).add(tab.id))
-              }}
               // нажатие сразу выбирает вкладку, а если увести мышь, начинается перетаскивание
               onPointerDown={(event) => {
                 if (event.button === 0 && !(event.target as Element).closest('.tab-close')) select(tab.id)
@@ -172,10 +180,10 @@ export function TabStrip({ sidebarOpen }: { sidebarOpen: boolean }) {
                 onClick={() => select(tab.id)}
                 onKeyDown={(event) => onKeyDown(event, tab.id)}
               >
-                <Icon />
-                <FadeText>{names[tab.kind]}</FadeText>
+                {tab.kind === 'browser' && pages[tab.id]?.icon ? <img className="size-4 shrink-0 rounded-sm" src={pages[tab.id]!.icon} alt="" /> : <Icon />}
+                <FadeText>{nameOf(tab)}</FadeText>
               </button>
-              {alive.length > 1 ? (
+              {tabs.length > 1 ? (
                 <button type="button" className="tab-close" aria-label={pack.tabClose} onClick={() => requestClose(tab.id)}>
                   <CloseIcon />
                 </button>
@@ -187,6 +195,18 @@ export function TabStrip({ sidebarOpen }: { sidebarOpen: boolean }) {
       <button type="button" className="icon-btn tab-new" aria-label={pack.tabNew} onClick={() => open('new')}>
         <PlusIcon />
       </button>
+      <Dialog open={asking !== null} onOpenChange={(open) => !open && setAsking(null)}>
+        <DialogContent className="ask-dialog" size="sm" closeLabel={pack.close} data-no-track-nav="">
+          <DialogHeader>
+            <DialogTitle>{pack.uploadCloseTitle}</DialogTitle>
+            <DialogDescription>{asking !== null && bulks[asking]?.running ? pack.bulkLeaveText : asking !== null && isDirty(edits[asking]) ? pack.editUnsavedText : pack.uploadCloseText}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAsking(null)}>{pack.authCancel}</Button>
+            <Button onClick={() => { if (asking !== null) requestClose(asking, true); setAsking(null) }}>{pack.tabClose}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

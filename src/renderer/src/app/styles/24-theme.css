@@ -1,0 +1,22 @@
+/* Смена темы: новый снимок окна плавно проявляется поверх старого (shared/lib/theme.ts). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  animation: theme-fade 320ms ease-in-out both;
+}
+
+/* Собственные переходы цвета на это время выключены: иначе в снимок попал бы промежуточный цвет. */
+:root.theme-switching *,
+:root.theme-switching *::before,
+:root.theme-switching *::after {
+  /* stylelint-disable-next-line declaration-no-important */
+  transition: none !important;
+}
+
+@keyframes theme-fade {
+  from { opacity: 0; }
+}

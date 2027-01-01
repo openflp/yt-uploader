@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════════
-   styles.css — точка входа таблицы стилей приложения YT Uploader
+   styles.css — точка входа таблицы стилей приложения Music Tag Editor
    Сами правила лежат в каталоге styles/, по одному файлу на раздел интерфейса (в баннере каждого файла
    перечислено, что в нём находится).
 
@@ -7,7 +7,7 @@
      1. «Сырые» значения (цвета, размеры, радиусы, тени, длительности) определяются только в tokens.css;
         в файлах каталога styles/ используются переменные var(--…).
      2. Порядок @import ниже — это порядок каскада: при равной специфичности более поздний файл переопределяет
-        более ранний. Файлы ui-overrides, refinements, layout-final намеренно стоят
+        более ранний. Файлы 14-ui-overrides, 16-refinements, 19-layout-final и 21-tabs-pill намеренно стоят
         поздно и переопределяют базовые разделы. Не переставляйте импорты без проверки интерфейса.
      3. Стороннее оформление заголовка окна (custom-electron-titlebar) находится в cet.css, окно настроек в settings.css.
      4. Проверка стиля: npx stylelint для CSS-файлов каталога src/renderer/src/app (конфигурация — .stylelintrc.json).
@@ -16,26 +16,30 @@
 @import "tailwindcss";
 @import "./tokens.css";
 /* @source и @theme: привязка токенов к переменным Tailwind */
-@import "./styles/tailwind-theme.css";
-@import "./styles/base.css"; /* Базовые стили */
-@import "./styles/titlebar.css"; /* Заголовок окна: размеры, поиск, меню */
-@import "./styles/menus.css"; /* Меню (menubar, dropdown, context) */
-@import "./styles/toolbar.css"; /* Значки, кнопки-иконки, подсказки */
-@import "./styles/sidebar.css"; /* Боковая панель: список, прокрутка, шапка */
-@import "./styles/track-list.css"; /* Список треков: виртуализация, строка трека */
-@import "./styles/empty-state.css"; /* Пустое состояние и недавние папки */
-@import "./styles/drop.css"; /* Перетаскивание файлов */
-@import "./styles/editor.css"; /* Редактор: страница, вкладки, сцена, обложка */
-@import "./styles/form.css"; /* Информационный блок, группы и поля формы */
-@import "./styles/feedback.css"; /* Меню истории значений, статус, уведомления */
-@import "./styles/dialogs.css"; /* Диалоги */
-@import "./styles/ui-overrides.css"; /* Таблица свойств, тема, вкладки, подсказки, kbd, кнопки */
-@import "./styles/crash.css"; /* Окно критической ошибки */
-@import "./styles/refinements.css"; /* Пониженная анимация, уточнения меню, command, перетаскивание заголовка */
-@import "./styles/ask-dialog.css"; /* Окна подтверждения */
-@import "./styles/platform-press.css"; /* Платформы заголовка и эффект нажатия */
-@import "./styles/layout-final.css"; /* Завершающие правила раскладки и устойчивость */
-@import "./styles/preview.css"; /* Тень по краю у input и предпросмотр файла */
-@import "./styles/theme-transition.css"; /* Анимация смены темы */
-@import "./styles/zoom.css"; /* Окошко масштаба */
-@import "./styles/tabs.css"; /* Вкладки в заголовке и страницы */
+@import "./styles/00-theme.css";
+@import "./styles/01-base.css"; /* Базовые стили */
+@import "./styles/02-titlebar.css"; /* Заголовок окна: размеры, поиск, меню */
+@import "./styles/03-menus.css"; /* Меню (menubar, dropdown, context) */
+@import "./styles/04-toolbar.css"; /* Панель инструментов, кнопки-иконки, подсказки */
+@import "./styles/05-sidebar.css"; /* Боковая панель: список, прокрутка, шапка */
+@import "./styles/06-track-list.css"; /* Список треков: виртуализация, строка трека */
+@import "./styles/07-empty-state.css"; /* Пустое состояние и недавние папки */
+@import "./styles/08-drop.css"; /* Перетаскивание файлов */
+@import "./styles/09-editor.css"; /* Редактор: страница, вкладки, сцена, обложка */
+@import "./styles/10-player.css"; /* Плеер */
+@import "./styles/11-form.css"; /* Информационный блок, группы и поля формы */
+@import "./styles/12-feedback.css"; /* Меню истории значений, статус, уведомления */
+@import "./styles/13-dialogs.css"; /* Диалоги */
+@import "./styles/14-ui-overrides.css"; /* Таблица свойств, тема, вкладки, подсказки, kbd, кнопки */
+@import "./styles/15-crash.css"; /* Окно критической ошибки */
+@import "./styles/16-refinements.css"; /* Пониженная анимация, уточнения меню, command, перетаскивание заголовка */
+@import "./styles/17-save-dialog.css"; /* Диалог записи тегов */
+@import "./styles/18-platform-press.css"; /* Платформы заголовка и эффект нажатия */
+@import "./styles/19-layout-final.css"; /* Завершающие правила раскладки и устойчивость */
+@import "./styles/20-preview.css"; /* Тень по краю у input и предпросмотр файла */
+@import "./styles/21-tabs-pill.css"; /* Вкладки редактора: сегмент-пилюля */
+@import "./styles/22-toolbar-group.css"; /* Виджет ToolbarGroup: кнопки toolbar в пилюле */
+@import "./styles/23-editor-spacing.css"; /* Отступы редактора и полосы прокрутки */
+@import "./styles/24-split-button.css"; /* Кнопки «действие | шеврон» */
+@import "./styles/24-theme.css"; /* Анимация смены темы */
+@import "./styles/25-zoom.css"; /* Окошко масштаба */

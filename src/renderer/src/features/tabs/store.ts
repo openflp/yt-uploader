@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 
 /** Что открыто во вкладке. Название переводится при показе. */
-export type TabKind = 'new' | 'upload'
+export type TabKind = 'new' | 'upload' | 'video' | 'playlist' | 'bulk' | 'browser'
 
 export interface Tab {
   id: number

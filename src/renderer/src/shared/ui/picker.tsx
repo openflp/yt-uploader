@@ -1,14 +1,14 @@
 // Общий выпадающий список (.hist-menu, как у полей «Основного»): вкладка «Экспорт» и окно настроек.
 import { useRef, useState, type ReactNode } from 'react'
 import { Popover } from 'radix-ui'
-import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from './command'
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { AxisScroll } from '@/shared/ui/axis-scroll'
 import { CheckIcon, ChevronDownIcon } from '@/shared/ui/icons'
 import { useI18n } from '@/shared/i18n'
 
-type Choice = { value: string; label: string }
+export type Choice = { value: string; label: string }
 
-type MenuProps = { value: string; items: Choice[]; onChange: (value: string) => void; hint: string; disabled?: boolean; children: ReactNode; className: string; align?: 'start' | 'end'; onClosed?: (event: Event) => void }
+export type MenuProps = { value: string; items: Choice[]; onChange: (value: string) => void; hint: string; disabled?: boolean; children: ReactNode; className: string; align?: 'start' | 'end'; onClosed?: (event: Event) => void }
 
 // поиск нужен только длинным спискам: в коротких всё видно сразу
 const SEARCH_FROM = 8
@@ -17,7 +17,7 @@ const SEARCH_FROM = 8
 const byLabel = (_value: string, search: string, keywords?: string[]) => (keywords?.join(' ').toLowerCase().includes(search.trim().toLowerCase()) ? 1 : 0)
 
 /** Тот же выпадающий список, что у полей главной вкладки (.hist-menu). */
-function Menu({ value, items, onChange, hint, disabled, children, className, align = 'start', onClosed }: MenuProps) {
+export function Menu({ value, items, onChange, hint, disabled, children, className, align = 'start', onClosed }: MenuProps) {
   const [open, setOpen] = useState(false)
   const listRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)

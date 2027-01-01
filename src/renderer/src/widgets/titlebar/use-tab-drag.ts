@@ -65,7 +65,7 @@ export function useTabDrag(list: RefObject<HTMLDivElement | null>, move: (id: nu
     }
 
     const begin = () => {
-      const elements = [...node.querySelectorAll<HTMLElement>('.tab:not(.closing)')]
+      const elements = [...node.querySelectorAll<HTMLElement>('.tab')]
       from = elements.indexOf(dragged)
       if (from < 0 || elements.length < 2) return false
       slots = elements.map((element) => {

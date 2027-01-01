@@ -223,6 +223,8 @@ export function createQueue({ file, secrets, quota, token, upload, extra, find, 
       started = true
       void pump()
     },
+    /** Файлы незавершённых заданий: их нельзя удалять при очистке временных. */
+    files: (): Set<string> => new Set(jobs.filter((job) => job.state !== 'done' && job.state !== 'cancelled').map((job) => job.request.files.video)),
     snapshot: (): QueueSnapshot => ({
       quota: quota.snapshot(),
       jobs: jobs.map((job) => ({

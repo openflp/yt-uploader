@@ -3,7 +3,7 @@ import { createYouTubeAuth, parseClientJson } from '../../electron/services/yout
 
 const CLIENT = JSON.stringify({ installed: { client_id: 'cid', client_secret: 'csecret' } })
 
-function setup() {
+function setup(idToken?: string, answers: () => boolean = () => true) {
   const store = new Map<string, string>()
   const secrets = {
     persistent: async () => true,
@@ -13,10 +13,11 @@ function setup() {
     delete: (k: string) => void store.delete(k)
   }
   const fake = (async (url: string) =>
-    url.includes('/token') ? Response.json({ access_token: 'a', refresh_token: 'r' })
+    url.includes('/token') ? Response.json({ access_token: 'a', refresh_token: 'r', id_token: idToken })
       : url.includes('/channels') ? Response.json({ items: [{ id: 'UC1', snippet: { title: 'Ch' } }] })
         : Response.json({})) as typeof fetch
   const openExternal = async (url: string) => {
+    if (!answers()) return // вкладку закрыли, ответа не будет
     const q = new URL(url).searchParams
     const back = q.get('redirect_uri')!
     expect((await fetch(`${back}?code=x&state=wrong`)).status).toBe(400)
@@ -38,5 +39,34 @@ describe('youtube auth', () => {
     expect(await auth.signOut('UC1')).toEqual({ revoked: true })
     expect(store.has('token_UC1')).toBe(false)
     expect(await auth.accounts()).toEqual([])
+  })
+
+  it('берёт email из id_token', async () => {
+    const { auth } = setup(`h.${Buffer.from(JSON.stringify({ email: 'me@example.com' })).toString('base64url')}.s`)
+    await auth.importClient(CLIENT)
+    expect((await auth.signIn()).email).toBe('me@example.com')
+  })
+  it('меняет client id только вместе с отключением аккаунтов', async () => {
+    const { auth } = setup()
+    await auth.importClient(CLIENT)
+    await auth.signIn()
+    const other = CLIENT.replace('cid', 'other')
+    await expect(auth.importClient(other)).rejects.toThrow('auth/has-accounts')
+    expect(await auth.clientId()).toBe('cid')
+    const dropped: string[] = []
+    await auth.importClient(other, async (ids) => void dropped.push(...ids))
+    expect(dropped).toEqual(['UC1'])
+    expect(await auth.clientId()).toBe('other')
+  })
+  it('новый вход заменяет тот, что ещё ждёт браузер', async () => {
+    let opened = 0
+    let ready = () => {}
+    const waiting = new Promise<void>((done) => { ready = done })
+    const { auth } = setup(undefined, () => (++opened === 1 ? (ready(), false) : true))
+    await auth.importClient(CLIENT)
+    const first = expect(auth.signIn()).rejects.toThrow('auth/cancelled')
+    await waiting
+    expect((await auth.signIn()).id).toBe('UC1')
+    await first
   })
 })

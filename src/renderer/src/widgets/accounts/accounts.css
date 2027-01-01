@@ -1,0 +1,24 @@
+.welcome { position: absolute; inset: var(--titlebar-h) 0 0; z-index: var(--z-welcome); display: flex; overflow-y: auto; padding: 24px; background: var(--bg); }
+.welcome-card { display: flex; flex-direction: column; align-items: stretch; gap: 12px; width: 100%; max-width: 420px; margin: auto; text-align: center; }
+.welcome-card h1 { margin: 0; font-size: var(--fs-hero); }
+.signin { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.signin p { margin: 0; }
+.signin p:empty { position: absolute; }
+.signin-steps { margin: 0; padding-left: 20px; text-align: left; }
+.signin-note { color: var(--muted); font-size: var(--fs-md); }
+.signin .signin-main { align-self: stretch; height: 36px; background: var(--accent); color: var(--on-accent); }
+/* вход через Google — нейтральная кнопка с рамкой: цветному значку нужен спокойный фон */
+.signin .signin-main.signin-google { gap: 10px; border: 1px solid var(--border-2); background: var(--fill-1); color: var(--text); }
+.account-rows { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.account-rows li { display: flex; align-items: center; gap: 8px; }
+.account-pick { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; padding: 6px 8px; border: 0; border-radius: var(--r-item); background: none; color: inherit; text-align: left; }
+.account-pick:hover:not(:disabled), .account-pick[aria-current] { background: var(--fill-1); }
+.account-pick > span:nth-child(2) { flex: 1; min-width: 0; }
+.account-pick small { display: block; color: var(--muted); }
+.signin-google .google-light,
+:root[data-theme='light'] .signin-google .google-dark { display: none; }
+:root[data-theme='light'] .signin-google .google-light { display: block; }
+.signin .signin-cancel { align-self: stretch; }
+.accounts-dialog { min-height: 440px; }
+/* нижняя кнопка окна («Назад», «Добавить учётную запись») прижата к краю */
+.accounts-dialog .accounts-foot { flex: none; margin-top: auto; }

@@ -14,7 +14,7 @@ function set(next: boolean): void {
 function start(): void {
   if (started) return
   started = true
-  const api = window.appApi
+  const api = window.musicTagEditor
   if (!api) return
   void api.isFullScreen().then(set).catch(() => undefined)
   api.onFullScreen(set)
@@ -34,7 +34,7 @@ export function isFullScreen(): boolean {
 }
 
 export function toggleFullScreen(): void {
-  void window.appApi?.setFullScreen(!on).then(set).catch(() => undefined)
+  void window.musicTagEditor?.setFullScreen(!on).then(set).catch(() => undefined)
 }
 
 export function useFullScreen(): boolean {

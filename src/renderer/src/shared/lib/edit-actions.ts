@@ -146,7 +146,7 @@ function richActions(el: HTMLElement): EditActions {
   }
 }
 
-type EditHit = { actions: EditActions; field: HTMLElement }
+export type EditHit = { actions: EditActions; field: HTMLElement }
 
 export function editHitFrom(target: EventTarget | null): EditHit | null {
   let field: HTMLInputElement | HTMLTextAreaElement | null = null

@@ -1,0 +1,19 @@
+.pl { container-type: inline-size; width: 100%; }
+.pl-inner { display: flex; flex-direction: column; gap: 12px; width: 100%; box-sizing: border-box; max-width: 1040px; margin: 0 auto; padding: 12px 16px 16px; }
+.pl-status { margin: 0; overflow-wrap: anywhere; user-select: text; }
+/* пустой статус не занимает строку, но остаётся для скринридера */
+.pl-status:empty { position: absolute; }
+.pl-grid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 20px; }
+.pl-main, .pl-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pl-grid[data-side-first] > .pl-side { order: -1; }
+.pl-field { display: flex; flex-direction: column; gap: 4px; }
+.pl-label { color: var(--muted); font-size: var(--fs-md); }
+/* .fld растягивается по строке; в колонке это сжимало бы его по высоте */
+.pl-field > .fld, .pl-main > .fld, .pl-side > .fld { flex: none; }
+.pl .fld.pl-text { height: auto; }
+.pl .fld.pl-text textarea { height: 200px; }
+
+@container (width >= 720px) {
+  .pl-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .pl-grid[data-side-first] > .pl-side { order: 0; position: sticky; top: 12px; }
+}

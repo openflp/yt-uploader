@@ -1,10 +1,10 @@
 import { Component, useEffect, type ErrorInfo, type ReactNode, type RefObject } from 'react'
 import { useI18n } from '@/shared/i18n'
 import { AxisScroll } from '@/shared/ui/axis-scroll'
-import { restartInSafeMode } from '@/shared/lib/safe-mode'
+import { restartInSafeMode } from './safe-mode'
 
 /** Описание сбоя, отображаемое на экране ошибки: краткое сообщение и стек вызовов. */
-interface CrashInfo {
+export interface CrashInfo {
   message: string
   stack: string
 }
@@ -29,12 +29,12 @@ function reportText(info: CrashInfo): string {
  * Экран критической ошибки. Предлагает перезагрузить окно или сообщить об ошибке
  * (текст отчёта передаётся в системный обработчик openIssues).
  */
-function CrashScreen({ info }: { info: CrashInfo }) {
+export function CrashScreen({ info }: { info: CrashInfo }) {
   const { pack } = useI18n()
   const message = info.message || pack.crashUnknown
   const details = [message, info.stack].filter(Boolean).join('\n\n')
   // App размонтирован вместе со своей подпиской: без этой окно было бы не закрыть
-  useEffect(() => window.appApi?.onCloseQuery(() => void window.appApi.confirmClose()), [])
+  useEffect(() => window.musicTagEditor?.onCloseQuery(() => void window.musicTagEditor.confirmClose()), [])
   return (
     <div className="crash-screen" role="alert">
       <div className="crash-card">
@@ -51,7 +51,7 @@ function CrashScreen({ info }: { info: CrashInfo }) {
             type="button"
             className="btn primary"
             onClick={() => {
-              if (window.appApi) void window.appApi.reloadWindow()
+              if (window.musicTagEditor) void window.musicTagEditor.reloadWindow()
               else window.location.reload()
             }}
           >
@@ -60,7 +60,7 @@ function CrashScreen({ info }: { info: CrashInfo }) {
           <button type="button" className="btn" onClick={restartInSafeMode}>
             {pack.crashSafeMode}
           </button>
-          <button type="button" className="btn" onClick={() => void window.appApi?.openIssues(reportText({ message, stack: info.stack }))}>
+          <button type="button" className="btn" onClick={() => void window.musicTagEditor?.openIssues(reportText({ message, stack: info.stack }))}>
             {pack.crashReport}
           </button>
         </div>

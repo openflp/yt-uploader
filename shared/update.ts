@@ -1,4 +1,4 @@
-import { RELEASES_URL, REPOSITORY } from './types'
+import { RELEASES_URL } from './types'
 
 export interface ReleaseInfo {
   version: string
@@ -24,6 +24,10 @@ export function compareVersions(left: string, right: string): number {
 function part(value: string | undefined): number {
   const match = value ? /^(\d+)/.exec(value) : null
   return match ? Number(match[1]) : 0
+}
+
+export function hasNewer(current: string, versions: readonly ReleaseInfo[]): boolean {
+  return versions.some((item) => !item.prerelease && compareVersions(item.version, current) > 0)
 }
 
 export function parseReleaseList(payload: unknown): ReleaseInfo[] {
@@ -56,12 +60,12 @@ function versionOf(raw: string): string | null {
   return tag.replace(/^v/i, '')
 }
 
-const RELEASE_API = `https://api.github.com/repos/${REPOSITORY}/`
+const RELEASE_API = 'https://api.github.com/repos/openflp/music-tag-editor/'
 
 export function isReleaseApiUrl(value: string): boolean {
   try {
     const url = new URL(value)
-    return url.origin === 'https://api.github.com' && url.pathname.startsWith(`/repos/${REPOSITORY}/`)
+    return url.origin === 'https://api.github.com' && url.pathname.startsWith('/repos/openflp/music-tag-editor/')
   } catch {
     return false
   }
@@ -78,7 +82,7 @@ export const RELEASES_API = `${RELEASE_API}releases?per_page=20`
 export const TAGS_API = `${RELEASE_API}tags?per_page=20`
 
 const FEED_ORIGIN = 'https://github.com'
-const FEED_ROOT = `/${REPOSITORY}/`
+const FEED_ROOT = '/openflp/music-tag-editor/'
 
 export const RELEASES_ATOM = `${FEED_ORIGIN}${FEED_ROOT}releases.atom`
 export const TAGS_ATOM = `${FEED_ORIGIN}${FEED_ROOT}tags.atom`
@@ -100,7 +104,7 @@ export function feedResponse(status: number, finalUrl: string): 'empty' | 'xml' 
 }
 
 const ATOM_LIMIT = 500_000
-const RELEASE_HREF = new RegExp(`^${RELEASES_URL}/tag/([^/?#]+)$`)
+const RELEASE_HREF = /^https:\/\/github\.com\/openflp\/music-tag-editor\/releases\/tag\/([^/?#]+)$/
 const STABLE_TAG = /^v?\d+(?:\.\d+){0,3}$/i
 
 /** Список из Atom-ленты релизов или тегов. null — это не лента GitHub. */

@@ -28,6 +28,7 @@ export function SystemPage() {
                               onChange={(next) => setAppSetting('efficiencyMode', next)}
                             />
                           ) : null}
+                          <SwitchRow title={pack.settingsThrottle} hint={pack.settingsThrottleHint} on={app.settings.backgroundThrottling} onChange={(next) => setAppSetting('backgroundThrottling', next)} />
                           <SwitchRow
                             title={pack.settingsLowMemory}
                             hint={lowMemoryPending ? pack.settingsLowMemoryRestart : pack.settingsLowMemoryHint}

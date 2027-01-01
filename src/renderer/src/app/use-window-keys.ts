@@ -5,14 +5,14 @@ import { resetZoom, stepZoom } from '@/features/settings'
 import { toggleFullScreen } from '@/shared/lib/fullscreen'
 
 /** Оконные сочетания клавиш и ответ main-процессу на закрытие окна. */
-export function useWindowKeys(onToggleSidebar: () => void): void {
-  // main не закрывает окно, пока интерфейс не подтвердит; несохранённых данных здесь нет
-  useEffect(() => window.appApi?.onCloseQuery(() => void window.appApi.confirmClose()), [])
+export function useWindowKeys(onToggleSidebar: () => void, guard: (leave: () => void) => void): void {
+  // main не закрывает окно, пока интерфейс не подтвердит; guard сначала спросит про несохранённые правки
+  useEffect(() => window.appApi?.onCloseQuery(() => guard(() => void window.appApi.confirmClose())), [guard])
 
   useEffect(() => {
     const actions = {
       quit: () => window.close(),
-      reload: () => void window.appApi?.reloadWindow(),
+      reload: () => guard(() => void window.appApi?.reloadWindow()),
       fullscreen: toggleFullScreen,
       sidebar: onToggleSidebar,
       onTop: () => setAppSetting('alwaysOnTop', !getAppSettings().settings.alwaysOnTop),
@@ -37,5 +37,5 @@ export function useWindowKeys(onToggleSidebar: () => void): void {
       window.removeEventListener('keydown', onKey)
       off?.()
     }
-  }, [onToggleSidebar])
+  }, [onToggleSidebar, guard])
 }

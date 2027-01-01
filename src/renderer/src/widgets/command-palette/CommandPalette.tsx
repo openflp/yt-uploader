@@ -1,6 +1,6 @@
 // Палитра команд: команды, файлы и быстрый выбор. Части лежат в соседних файлах.
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useState } from 'react'
-import { useLibrary, type Video } from '@/features/library'
+import { useChannelItems } from './channel-items'
 import { Command, CommandDialog } from '@/shared/ui/command'
 import { useI18n } from '@/shared/i18n'
 import { usePaletteCommands, type PaletteCommand } from './palette-commands'
@@ -14,7 +14,6 @@ import { HEAD, ROW, useVirtualList } from './use-virtual-list'
 
 // сколько держим содержимое палитры живым после закрытия — чуть дольше анимации закрытия (.command-glass, 260–300мс)
 const PALETTE_EXIT_MS = 320
-const EMPTY_VIDEOS: Video[] = []
 // клавиши, после которых активную строку нужно довести до видимой области
 const NAV_KEYS = new Set(['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp'])
 
@@ -37,8 +36,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     return () => window.clearTimeout(id)
   }, [open])
   const active = open || live
-  const videos = useLibrary((state) => (active ? state.videos : EMPTY_VIDEOS))
-  const select = useLibrary((state) => state.select)
+  const videos = useChannelItems(active)
   const [tab, setTab] = useState<PaletteTab>('all')
   const [query, setQuery] = useState('')
   const deferred = useDeferredValue(query)
@@ -107,7 +105,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     const filesFirst = filesLead || cmdCount === 0
     if (filesFirst) {
       if (index < fileCount) {
-        select(rankedFiles[index].video.id)
+        rankedFiles[index].video.open()
         onClose()
         return
       }
@@ -120,7 +118,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     }
     const file = rankedFiles[index - cmdCount]
     if (!file) return
-    select(file.video.id)
+    file.video.open()
     onClose()
   }
 

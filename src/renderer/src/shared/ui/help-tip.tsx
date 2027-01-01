@@ -1,11 +1,11 @@
 import { forwardRef, type ComponentProps } from 'react'
 import { cn } from 'cn'
-import { Hint } from './tooltip'
+import { Hint } from '@/components/ui/tooltip'
 import { HelpIcon } from '@/shared/ui/icons'
 
 /** Кнопка (?) — единый вид во всём приложении (эталон: окно настроек).
  *  Используется как триггер для Hint или HoverCard, когда подсказке нужно своё содержимое. */
-const HelpButton = forwardRef<HTMLButtonElement, ComponentProps<'button'>>(function HelpButton(
+export const HelpButton = forwardRef<HTMLButtonElement, ComponentProps<'button'>>(function HelpButton(
   { className, type = 'button', ...props },
   ref
 ) {

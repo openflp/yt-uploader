@@ -1,7 +1,7 @@
 // Шрифт интерфейса: хранится в localStorage, чтобы примениться до первого кадра.
 import { useSyncExternalStore } from 'react'
 
-const KEY = 'tpl.font'
+const KEY = 'mte.font'
 const FALLBACK = '"Segoe UI", system-ui, sans-serif'
 
 export const FONTS = [

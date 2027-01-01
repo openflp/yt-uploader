@@ -1,32 +1,34 @@
-# Архитектура
+# Architecture
 
-## Процессы
-| Где | Что |
-|---|---|
-| `electron/main`, `electron/services` | OAuth и токены, вызовы YouTube API, очередь, файлы, обновления, запуск плагинов |
-| `electron/preload` | узкий типизированный мост |
-| `src/renderer` | интерфейс; рендер аудио в видео (Mediabunny в Web Worker) |
-| `shared` | типы IPC и чистая логика для обоих процессов |
+English | [Русский](architecture.ru.md)
 
-## Сервисы main (уже есть)
-- `ipc`: `createIpcHandle` — проверка отправителя и разбор входа; типы каналов в `IpcContract` (`shared/types.ts`). Новый обработчик регистрируется только так.
-- `atomic-file`: `writeFileAtomic` — любая запись на диск (настройки, секреты, позже очередь).
-- `settings`: `app-template.json` со схемой `version`; перед сменой версии делается копия.
-- `secrets`: `createSecretStore` + `safeStorageCrypto`; подключается на этапе 2.
-- `youtube-auth`: OAuth (PKCE, loopback), аккаунты, обновление и отзыв токена; renderer получает только id и названия каналов.
-- `log`: `log.error` / `log.warn` с вычищением секретов; `console` в main напрямую не использовать.
+The application consists of three Electron processes.
 
-## Планируемые модули
-- main: `services/auth`, `services/youtube`, `services/queue`, `services/plugins`
-- `entities`: account, video, playlist, upload-job
-- `features`: sign-in, switch-account, upload-video, render-audio, edit-video, manage-playlists, import-json
-- `widgets`: onboarding, video-list, editor-tabs, upload-queue (right-panel)
+1. **Main** opens a frameless window, stores its size in `electron-store`, and sets the Content Security Policy and the menu. The title bar is drawn by `custom-electron-titlebar`. On Windows the window buttons remain the system overlay. Tags are read synchronously and quickly. Writing is delegated to the utility process in `electron/main/writer.ts`. If that process cannot start, main writes the files itself and reports the same progress.
+2. **Preload** exposes a typed API: open files, read tags, write jobs, resolve a path from a `File` through `webUtils.getPathForFile`, progress, cover art, copy, history and menu commands. The custom title bar is also created there.
+3. **Renderer** keeps drafts in a Zustand store. `shared/plan.ts` compares a draft with the original and with the "apply to all" flags. Unchanged fields never reach a `WriteJob`.
 
-## Очередь
-Реализовано в `services/queue.ts` (квота: `services/quota.ts`). Состояния: `queued → uploading → extras → done`, из активных `failed`, `paused`, `cancelled`. `extras` — обложка, плейлист, субтитры. Рендер добавится на этапе 4.
-- Очередь принадлежит main и пишется на диск атомарно после каждого перехода.
-- Загрузка возобновляемая (resumable upload): URI сессии сохраняется (зашифрованным) и переживает перезапуск.
-- Повтор с задержкой только для временных ошибок. Если исход неизвестен, сначала проверить канал, чтобы не создать дубль.
+Writing copies the file to a temporary file, edits the copy and replaces the original. An error on one file does not cancel the rest. For a locked or read-only file the interface offers to save a copy.
 
-## Рендер аудио
-Перед рендером проверять, какие кодеки кодирует WebCodecs на этой ОС (AAC есть не везде, особенно в Linux); запасной вариант — расширения-кодеки Mediabunny. Писать потоком во временный файл, не держать ролик в памяти.
+## Security boundaries
+
+- File and tag access lives only in `electron/`. The renderer calls `window.musicTagEditor`.
+- The window uses `contextIsolation: true`, `nodeIntegration: false` and `sandbox: true`.
+- Paths and jobs pass through `electron/services/validate.ts`. Cover art is limited to 8 MB.
+- Production builds ship a CSP that forbids inline scripts. Inline styles are allowed because UI libraries need them, but project styles still come from CSS variables in `src/renderer/src/app/styles.css` (entry point; the rules live in `src/renderer/src/app/styles/`) and not from inline styles.
+
+## Renderer layers
+
+- `entities/track`: labels, duration, cover art
+- `features/editor`: store, dropped paths, menu and progress subscriptions
+- `features/analysis`: BPM, key and detune analysis in a worker (`essentia.js` WebAssembly). Detune is the offset from A = 440 Hz in cents; for files whose BPM and key are already in the tags only the detune pass runs
+- `features/settings`: settings state
+- `widgets`: sidebar, form, save bar, player, settings dialog, toasts
+- `app`: screen composition and design tokens
+
+## Startup, memory and animation
+
+- Typing in a field is one undo step per burst (`pushFieldUndo` in the store). The labels of the undo and redo menus are computed only when the menu is open, so the cost of a keystroke does not depend on the length of the file list.
+- Only the dependencies that the main process loads at run time (`electron-store`, `music-metadata`, `node-taglib-sharp`, `custom-electron-titlebar`) are in `dependencies`. Everything the renderer needs is bundled by Vite, so it stays in `devDependencies` and does not end up in `app.asar` a second time.
+- Menus and selects use CSS animations (`menu-pop-in`) and are turned off by `prefers-reduced-motion`.
+

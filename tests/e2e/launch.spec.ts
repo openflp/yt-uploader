@@ -15,10 +15,9 @@ test('приложение запускается, IPC отвечает, нас�
     const saved = JSON.parse(readFileSync(join(userData, 'app-template.json'), 'utf8'))
     expect(saved).toMatchObject({ version: 1, app: { theme: 'dark' } })
 
-    // окно первого запуска перекрывает интерфейс
-    await page.locator('[role=dialog]').waitFor()
-    await page.keyboard.press('Escape')
-    await expect(page.locator('[role=dialog]')).toHaveCount(0)
+    // без аккаунта окно занимает стартовый экран; для проверки заголовка убираем его стилем
+    await expect(page.locator('.welcome')).toBeVisible()
+    await page.addStyleTag({ content: '.welcome{display:none!important} #tpl-titlebar-tabs-host{display:block!important} #tpl-titlebar-menu-host,#tpl-titlebar-nav-host,#tpl-titlebar-panels-host{display:flex!important}' })
 
     const tabs = page.getByRole('tab')
     await expect(tabs).toHaveCount(1)

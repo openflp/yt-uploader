@@ -1,7 +1,8 @@
 import { type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, useState } from 'react'
 import { languagePackTemplate } from '@shared/language-pack'
-import { DropdownMenuItem } from '@/shared/ui/dropdown-menu'
-import { notify } from '@/shared/lib/notify'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
+import { Hint } from '@/components/ui/tooltip'
+import { useEditor } from '@/features/editor/model/store'
 import { languagePacks, menuLocaleOf, removeLanguagePack, saveLanguagePack, useI18n, type ActiveLocale } from '@/shared/i18n'
 import { FadeText } from '@/shared/ui/fade-text'
 import { CheckIcon, ImportIcon, SampleIcon, TrashIcon } from './settings-icons'
@@ -12,6 +13,7 @@ type LanguageRow = { id: string; name: string; base: string; locale: ActiveLocal
 /** Язык приложения: строка целиком выбирает язык, текущий отмечен галочкой. Ниже — загрузка своего пакета. */
 export function LanguagePage() {
   const { locale, pack, setLocale } = useI18n()
+  const notify = useEditor((state) => state.notify)
   const [loading, setLoading] = useState(false)
   const packs = languagePacks()
   const baseLabel = (base: 'ru' | 'en') => (base === 'en' ? 'English' : 'Русский')
@@ -22,10 +24,10 @@ export function LanguagePage() {
   ]
 
   const loadPack = async () => {
-    if (!window.appApi || loading) return
+    if (!window.musicTagEditor || loading) return
     setLoading(true)
     try {
-      const loaded = await window.appApi.loadLanguagePack()
+      const loaded = await window.musicTagEditor.loadLanguagePack()
       if (!loaded) return
       const saved = saveLanguagePack(loaded)
       setLocale(`pack:${saved.id}`)
@@ -92,7 +94,7 @@ export function LanguagePage() {
             <button
               type="button"
               className="btn"
-              onClick={() => void window.appApi?.saveText({ text: languagePackTemplate(menuLocaleOf(locale)), name: 'language-pack.json' }).catch(() => notify({ kind: 'err', text: pack.exportFail }))}
+              onClick={() => void window.musicTagEditor?.saveText({ text: languagePackTemplate(menuLocaleOf(locale)), name: 'language-pack.json' }).catch(() => notify({ kind: 'err', text: pack.exportFail }))}
             >
               <SampleIcon />
               <span><Hl text={pack.settingsPackSample} /></span>

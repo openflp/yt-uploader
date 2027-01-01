@@ -1,5 +1,5 @@
 import type { Pack } from '@shared/i18n'
-import { EDITABLE_SHORTCUTS, formatChord, useShortcut, type ShortcutId } from '@/features/settings'
+import { EDITABLE_SHORTCUTS, formatChord, useShortcut, type ShortcutId } from '@/features/settings/prefs'
 import { useI18n } from '@/shared/i18n'
 import { Hl, SettingsGroup } from './settings-ui'
 import { LABEL, SHORTCUT_GROUPS } from './settings-model'
@@ -30,7 +30,7 @@ export function ShortcutsPage({ capture, onCapture }: { capture: ShortcutId | nu
   // сочетания, не вошедшие ни в один раздел, не теряются
   const rest = EDITABLE_SHORTCUTS.map((item) => item.id).filter((id) => !placed.has(id))
   if (rest.length) groups[groups.length - 1].ids.push(...rest)
-  const titles: Record<(typeof SHORTCUT_GROUPS)[number]['title'], keyof Pack> = { file: 'file', view: 'view', window: 'window', help: 'help' }
+  const titles: Record<(typeof SHORTCUT_GROUPS)[number]['title'], keyof Pack> = { file: 'file', edit: 'edit', view: 'view', window: 'window', help: 'help' }
   return (
     <section className="st-page">
       {groups.filter((group) => group.ids.length > 0).map((group) => (

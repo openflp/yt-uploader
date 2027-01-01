@@ -4,13 +4,13 @@ import { FadeText } from '@/shared/ui/fade-text'
 import { ShortcutKeys } from '@/shared/ui/kbd'
 import { useI18n } from '@/shared/i18n'
 import { FileIcon } from '@/shared/ui/icons'
-import type { Video } from '@/features/library'
+import type { PaletteItem } from './channel-items'
 import type { PaletteCommand } from './palette-commands'
 import type { useVirtualList } from './use-virtual-list'
 
 type Props = ReturnType<typeof useVirtualList> & {
   tab: string; total: number; fileCount: number; cmdCount: number; activeIndex: number
-  rankedFiles: { video: Video }[]; rankedCommands: PaletteCommand[]
+  rankedFiles: { video: PaletteItem }[]; rankedCommands: PaletteCommand[]
   fileCursor: (index: number) => number; commandCursor: (index: number) => number
   setCursor: (index: number) => void; choose: (index: number) => void
 }

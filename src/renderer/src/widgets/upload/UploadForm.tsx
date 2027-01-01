@@ -1,14 +1,18 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { useDrafts, type DraftFile, type Shared } from '@/features/drafts'
+import { renderVideo } from '@/features/render'
+import { applyTemplate, isAudioName } from '@shared/render'
 import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
 import './upload.css'
+import { uploadDefaults } from '@/features/settings'
 import { Input } from '@/shared/ui/input'
+import { Field, PageLayout } from '@/shared/ui/page-layout'
 import { Picker } from '@/shared/ui/picker'
 import { Switch } from '@/shared/ui/switch'
+import { Textarea } from '@/shared/ui/textarea'
 import type { UploadMeta } from '@shared/types'
 import { DESCRIPTION_MAX_BYTES, descriptionFromText, shapeOf, type Shape } from '@shared/upload'
-
-const EMPTY = { title: '', description: '', tags: '', privacy: 'private', forKids: false, playlistId: '', captionLang: 'ru', publishAt: '' }
 
 function useUrl(file: File | null) {
   const [url, setUrl] = useState<string>()
@@ -45,120 +49,188 @@ function FileButton({ label, accept, disabled, multiple, onFiles }: { label: Rea
   )
 }
 
-export function UploadForm({ onQueued }: { onQueued: () => void }) {
+export function UploadForm({ tabId, onQueued }: { tabId: number; onQueued: () => void }) {
   const { pack } = useI18n()
-  const [videos, setVideos] = useState<{ file: File; title: string; shape: Shape }[]>([])
-  const [thumbnail, setThumbnail] = useState<File | null>(null)
-  const [captions, setCaptions] = useState<File | null>(null)
-  const [form, setForm] = useState(EMPTY)
+  const draft = useDrafts((state) => state.drafts[tabId])
+  const { add, patch, patchFile, remove } = useDrafts.getState()
   const [playlists, setPlaylists] = useState<{ id: string; title: string }[]>([])
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
-  const single = videos.length === 1 ? videos[0]! : null
-  const videoUrl = useUrl(single?.file ?? null)
-  const thumbUrl = useUrl(thumbnail)
-  const set = (patch: Partial<typeof EMPTY>) => setForm((f) => ({ ...f, ...patch }))
+  const [badFile, setBadFile] = useState('')
+  const files = draft?.files ?? []
+  const current = files.find((f) => f.id === draft?.selected) ?? null
+  const videoUrl = useUrl(current?.file ?? null)
+  const thumbUrl = useUrl(current?.thumbnail ?? null)
+  const filled = files.length > 0
   const shapes: Record<Shape, string> = { wide: '16:9', shorts: 'Shorts', other: pack.uploadShapeOther, unknown: pack.uploadShapeUnknown }
 
-  const addVideos = async (files: File[]) => {
-    const good = files.filter((file) => /\.(mp4|mov|mkv|webm|avi)$/i.test(file.name))
-    setMessage(good.length < files.length ? pack.uploadBadFile : '')
+  useEffect(() => {
+    if (!filled) return
+    const load = () => void (async () => {
+      const account = (await window.appApi.accounts()).find((a) => a.active)
+      setPlaylists(account ? await window.appApi.playlists(account.id) : [])
+    })().catch(() => setPlaylists([]))
+    load()
+    // другой аккаунт: у него свои плейлисты
+    window.addEventListener('yt-accounts-changed', load)
+    return () => window.removeEventListener('yt-accounts-changed', load)
+  }, [filled])
+
+  const addVideos = async (list: File[]) => {
+    const good = list.filter((file) => /\.(mp4|mov|mkv|webm|avi)$/i.test(file.name) || isAudioName(file.name))
+    // пара «трек + обложка»: картинка с тем же именем, что у трека
+    const stem = (name: string) => name.replace(/\.[^.]+$/, '').toLowerCase()
+    const images = new Map(list.filter((file) => /\.(jpe?g|png)$/i.test(file.name)).map((file) => [stem(file.name), file]))
+    const warning = good.length + images.size < list.length ? pack.uploadBadFile : ''
+    setBadFile(warning)
     if (!good.length) return
-    const added = await Promise.all(good.map(async (file) => ({ file, title: file.name.replace(/\.[^.]+$/, '').slice(0, 100), shape: await readShape(file) })))
-    setVideos((list) => [...list, ...added].slice(0, 50))
-    const account = (await window.appApi.accounts()).find((a) => a.active)
-    if (account) setPlaylists(await window.appApi.playlists(account.id).catch(() => []))
+    add(tabId, await Promise.all(good.map(async (file) => ({ file, title: file.name.replace(/\.[^.]+$/, '').slice(0, 100), shape: isAudioName(file.name) ? ('unknown' as const) : await readShape(file), cover: images.get(stem(file.name)) ?? null }))), uploadDefaults())
+    patch(tabId, { message: warning })
+  }
+
+  const drop = {
+    onDragOver: (e: DragEvent) => e.preventDefault(),
+    onDrop: (e: DragEvent) => { e.preventDefault(); if (!draft?.busy) void addVideos([...e.dataTransfer.files]) }
+  }
+
+  if (!draft || !filled) {
+    return (
+      <div className="upload-form upload-empty mx-auto flex w-full max-w-2xl flex-1 flex-col gap-3 p-4" {...drop}>
+        <div className="m-auto flex w-full flex-col items-center gap-3 rounded-xl border border-dashed border-input px-4 py-16 text-center">
+          <p>{pack.uploadDrop}</p>
+          <FileButton label={pack.uploadPick} accept="video/*,.mkv,.mp3,.wav,.flac,.ogg,.aac,.jpg,.jpeg,.png" multiple disabled={false} onFiles={(list) => void addVideos(list)} />
+          <p role="status">{badFile}</p>
+        </div>
+      </div>
+    )
+  }
+
+  const { shared, busy, message } = draft
+  const setShared = (next: Partial<Shared>) => patch(tabId, { shared: { ...shared, ...next } })
+  const setFile = (next: Partial<DraftFile>) => current && patchFile(tabId, current.id, next)
+  // одни и те же поля правят либо файл, либо всю папку
+  const values = current ?? shared
+  const set = (next: { description?: string; tags?: string; privacy?: string }) => (current ? setFile(next) : setShared(next))
+  const hint = (label: string) => (current ? `${label} (${pack.uploadInherit})` : label)
+  const privacies = [{ value: 'private', label: pack.uploadPrivate }, { value: 'unlisted', label: pack.uploadUnlisted }, { value: 'public', label: pack.uploadPublic }]
+
+  // пустой шаблон поле не трогает
+  const applyTemplates = () => {
+    for (const f of files.filter((x) => isAudioName(x.file.name))) {
+      patchFile(tabId, f.id, {
+        ...(shared.template.trim() && { title: applyTemplate(shared.template, f.file.name).slice(0, 100) }),
+        ...(shared.descriptionTemplate.trim() && { description: applyTemplate(shared.descriptionTemplate, f.file.name) })
+      })
+    }
   }
 
   const readText = async (file: File) => {
     const text = file.size <= DESCRIPTION_MAX_BYTES + 8192 ? descriptionFromText(await file.text()) : null
-    if (text === null) return setMessage(pack.uploadBadText)
+    if (text === null) return patch(tabId, { message: pack.uploadBadText })
     set({ description: text })
-    setMessage('')
+    patch(tabId, { message: '' })
   }
 
-  const start = async () => {
-    setMessage('')
-    setBusy(true)
+  const start = async (list: DraftFile[]) => {
+    const abort = new AbortController()
+    patch(tabId, { busy: true, message: '', abort })
     try {
       const account = (await window.appApi.accounts()).find((a) => a.active)
-      if (!account) return setMessage(pack.uploadNoAccount)
-      const meta = (title: string): UploadMeta => ({
-        ...form,
-        title,
-        accountId: account.id,
-        privacy: form.privacy as UploadMeta['privacy'],
-        tags: form.tags.split(',').map((t) => t.trim()).filter(Boolean),
-        publishAt: form.privacy === 'private' && form.publishAt ? new Date(form.publishAt).toISOString() : ''
-      })
-      const rejected = await window.appApi.addToQueue(videos.map(({ file, title }) => ({ meta: meta(title), video: file, thumbnail: single ? thumbnail : null, captions: single ? captions : null })))
-      const left = new Set(rejected.map((r) => r.name))
-      setVideos((list) => list.filter((v) => left.has(v.file.name)))
-      if (!left.size) {
-        setForm(EMPTY)
-        setThumbnail(null)
-        setCaptions(null)
+      if (!account) return patch(tabId, { message: pack.uploadNoAccount })
+      const meta = (f: DraftFile): UploadMeta => {
+        const privacy = (f.privacy || shared.privacy) as UploadMeta['privacy']
+        return {
+          accountId: account.id,
+          title: f.title,
+          description: f.description || shared.description,
+          tags: (f.tags || shared.tags).split(',').map((t) => t.trim()).filter(Boolean),
+          privacy,
+          forKids: shared.forKids,
+          playlistId: shared.playlistId,
+          captionLang: f.captionLang,
+          publishAt: privacy === 'private' && shared.publishAt ? new Date(shared.publishAt).toISOString() : ''
+        }
       }
+      const audio = list.filter((f) => isAudioName(f.file.name))
+      if (audio.some((f) => !(f.cover ?? shared.cover))) return patch(tabId, { message: pack.uploadNoCover })
+      const videos = list.filter((f) => !audio.includes(f))
+      const rejected = videos.length ? await window.appApi.addToQueue(videos.map((f) => ({ meta: meta(f), video: f.file, thumbnail: f.thumbnail, captions: f.captions }))) : []
+      for (const f of audio) {
+        const id = await renderVideo(f.file, (f.cover ?? shared.cover)!, abort.signal, (value) => patch(tabId, { message: `${pack.uploadRendering} ${f.file.name}: ${Math.floor(value * 100)}%` }))
+        const failed = await window.appApi.queueRendered(id, meta(f), f.thumbnail, f.captions)
+        rejected.push(...failed.map((r) => ({ ...r, name: f.file.name })))
+        // готовое убираем сразу: отмена на следующем треке не приведёт к дублю
+        if (!failed.length) remove(tabId, [f.id])
+      }
+      const left = new Set(rejected.map((r) => r.name))
+      remove(tabId, list.filter((f) => !left.has(f.file.name)).map((f) => f.id))
       const reasons: Record<string, string> = { 'upload/duplicate': pack.uploadDuplicate, 'upload/not-video': pack.uploadBadFile }
-      setMessage(rejected.map((r) => `${r.name}: ${reasons[r.reason] ?? `${pack.uploadFailed} (${r.reason})`}`).join('; '))
-      if (rejected.length < videos.length) onQueued()
+      patch(tabId, { message: rejected.map((r) => `${r.name}: ${reasons[r.reason] ?? `${pack.uploadFailed} (${r.reason})`}`).join('; ') })
+      if (rejected.length < list.length) onQueued()
     } catch (error) {
-      setMessage(String(error).includes('upload/bad-schedule') ? pack.uploadBadSchedule : pack.uploadBadMeta)
+      const text = String(error)
+      const known: [string, string][] = [['upload/bad-schedule', pack.uploadBadSchedule], ['render/cancelled', ''], ['render/no-codec', pack.uploadNoCodec], ['render/no-space', pack.uploadNoSpace], ['render/', pack.uploadRenderFailed]]
+      // у неизвестного сбоя рендера показываем причину: без неё его не найти
+      const detail = text.includes('render/') && !/render\/(cancelled|no-codec|no-space)/.test(text) ? `: ${text.slice(text.indexOf('render/'), 300)}` : ''
+      patch(tabId, { message: (known.find(([code]) => text.includes(code))?.[1] ?? pack.uploadBadMeta) + detail })
     } finally {
-      setBusy(false)
+      patch(tabId, { busy: false })
     }
   }
 
+  const list = current ? [current] : files
+  const hasAudio = files.some((f) => isAudioName(f.file.name))
+
   return (
-    <div
-      className="upload-form mx-auto flex min-h-full w-full max-w-2xl flex-col gap-3 p-4"
-      onDragOver={(e) => e.preventDefault()}
-      onDrop={(e) => { e.preventDefault(); if (!busy) void addVideos([...e.dataTransfer.files]) }}
-    >
-      {!videos.length ? (
-        <div className="m-auto flex w-full flex-col items-center gap-3 rounded-xl border border-dashed border-input px-4 py-16 text-center">
-          <p>{pack.uploadDrop}</p>
-          <FileButton label={pack.uploadPick} accept="video/*,.mkv" multiple disabled={false} onFiles={(files) => void addVideos(files)} />
-          <p role="status">{message}</p>
-        </div>
-      ) : (
+    <PageLayout
+      className="upload-form"
+      sideFirst={Boolean(current)}
+      {...drop}
+      status={message}
+      actions={(
         <>
-          {single && <video className="max-h-80 w-full rounded-lg bg-black" src={videoUrl} controls />}
-          {videos.map((video, index) => (
-            <div key={`${video.file.name}-${index}`} className="flex items-center gap-2">
-              <div className="fld"><Input variant="bare" aria-label={pack.uploadName} placeholder={pack.uploadName} maxLength={100} disabled={busy} value={video.title} onChange={(e) => setVideos((list) => list.map((v, i) => (i === index ? { ...v, title: e.target.value } : v)))} /></div>
-              <small className="shrink-0 opacity-60">{shapes[video.shape]}</small>
-              <button type="button" className="fld upload-button upload-button-side" disabled={busy} onClick={() => setVideos((list) => list.filter((_, i) => i !== index))}>{pack.uploadRemove}</button>
-            </div>
-          ))}
-          <FileButton label={pack.uploadAddMore} accept="video/*,.mkv" multiple disabled={busy} onFiles={(files) => void addVideos(files)} />
-          <div className="fld upload-text"><textarea aria-label={pack.uploadDescription} placeholder={pack.uploadDescription} disabled={busy} value={form.description} onChange={(e) => set({ description: e.target.value })} /></div>
-          <FileButton label={pack.uploadFromText} accept=".txt,text/plain" disabled={busy} onFiles={([file]) => void readText(file!)} />
-          <div className="fld flex-none"><Input variant="bare" aria-label={pack.uploadTags} placeholder={pack.uploadTags} disabled={busy} value={form.tags} onChange={(e) => set({ tags: e.target.value })} /></div>
-          <div className="flex shrink-0"><Picker label={pack.uploadPrivacy} disabled={busy} value={form.privacy} onChange={(privacy) => set({ privacy })} items={[{ value: 'private', label: pack.uploadPrivate }, { value: 'unlisted', label: pack.uploadUnlisted }, { value: 'public', label: pack.uploadPublic }]} /></div>
-          {form.privacy === 'private' && (
-            <label className="flex items-center justify-between gap-2">
-              {pack.uploadSchedule}
-              <span className="fld max-w-56"><Input variant="bare" type="datetime-local" disabled={busy} value={form.publishAt} onChange={(e) => set({ publishAt: e.target.value })} /></span>
-            </label>
-          )}
-          <div className="flex shrink-0"><Picker label={pack.uploadPlaylist} disabled={busy} value={form.playlistId} onChange={(playlistId) => set({ playlistId })} items={[{ value: '', label: pack.uploadNoPlaylist }, ...playlists.map((p) => ({ value: p.id, label: p.title }))]} /></div>
-          <label className="flex items-center justify-between gap-2">
-            {pack.uploadForKids}
-            <Switch variant="bare" className="st-switch" disabled={busy} checked={form.forKids} onCheckedChange={(forKids) => set({ forKids })} />
-          </label>
-          {single && (
-            <>
-              {thumbUrl && <img className="aspect-video w-60 rounded-lg object-cover" src={thumbUrl} alt="" />}
-              <FileButton label={thumbnail?.name ?? pack.uploadThumbnail} accept=".jpg,.jpeg,.png" disabled={busy} onFiles={([file]) => setThumbnail(file!)} />
-              <FileButton label={captions?.name ?? pack.uploadCaptions} accept=".srt,.vtt" disabled={busy} onFiles={([file]) => setCaptions(file!)} />
-              {captions && <div className="flex shrink-0"><Picker label={pack.uploadCaptionLang} disabled={busy} value={form.captionLang} onChange={(captionLang) => set({ captionLang })} items={[{ value: 'ru', label: pack.uploadRussian }, { value: 'en', label: 'English' }]} /></div>}
-            </>
-          )}
-          <p role="status" className="select-text break-all">{message}</p>
-          <Button className="upload-submit shrink-0" disabled={busy || videos.some((v) => !v.title.trim())} onClick={() => void start()}>{pack.uploadStart}</Button>
+          {busy && <Button variant="outline" size="sm" onClick={() => draft.abort?.abort()}>{pack.authCancel}</Button>}
+          <Button data-save="" size="sm" className="upload-submit" disabled={busy || list.some((f) => !f.title.trim())} onClick={() => void start(list)}>{current ? pack.uploadStart : pack.uploadAll}</Button>
         </>
       )}
-    </div>
+      side={(
+        <>
+          {current && <video key={current.id} className="aspect-video w-full rounded-lg bg-black" src={videoUrl} controls />}
+          <Field label={pack.uploadPrivacy}><div className="flex"><Picker label={pack.uploadPrivacy} disabled={busy} value={values.privacy} onChange={(privacy) => set({ privacy })} items={current ? [{ value: '', label: pack.uploadInherit }, ...privacies] : privacies} /></div></Field>
+          {current ? (
+            <>
+              {thumbUrl && <img className="aspect-video w-full rounded-lg object-cover" src={thumbUrl} alt="" />}
+              <FileButton label={current.thumbnail?.name ?? pack.uploadThumbnail} accept=".jpg,.jpeg,.png" disabled={busy} onFiles={([thumbnail]) => setFile({ thumbnail: thumbnail! })} />
+              <FileButton label={current.captions?.name ?? pack.uploadCaptions} accept=".srt,.vtt" disabled={busy} onFiles={([captions]) => setFile({ captions: captions! })} />
+              {current.captions && <Field label={pack.uploadCaptionLang}><div className="flex"><Picker label={pack.uploadCaptionLang} disabled={busy} value={current.captionLang} onChange={(captionLang) => setFile({ captionLang })} items={[{ value: 'ru', label: pack.uploadRussian }, { value: 'en', label: 'English' }]} /></div></Field>}
+              {isAudioName(current.file.name) && <FileButton label={current.cover?.name ?? pack.uploadCover} accept=".jpg,.jpeg,.png" disabled={busy} onFiles={([cover]) => setFile({ cover: cover! })} />}
+            </>
+          ) : (
+            <>
+              {shared.privacy === 'private' && <Field label={pack.uploadSchedule}><div className="fld"><Input variant="bare" type="datetime-local" aria-label={pack.uploadSchedule} disabled={busy} value={shared.publishAt} onChange={(e) => setShared({ publishAt: e.target.value })} /></div></Field>}
+              <Field label={pack.uploadPlaylist}><div className="flex"><Picker label={pack.uploadPlaylist} disabled={busy} value={shared.playlistId} onChange={(playlistId) => setShared({ playlistId })} items={[{ value: '', label: pack.uploadNoPlaylist }, ...playlists.map((p) => ({ value: p.id, label: p.title }))]} /></div></Field>
+              <label className="flex items-center justify-between gap-2">
+                {pack.uploadForKids}
+                <Switch variant="bare" className="st-switch" disabled={busy} checked={shared.forKids} onCheckedChange={(forKids) => setShared({ forKids })} />
+              </label>
+              {hasAudio && <FileButton label={shared.cover?.name ?? pack.uploadCover} accept=".jpg,.jpeg,.png" disabled={busy} onFiles={([cover]) => setShared({ cover: cover! })} />}
+              <FileButton label={pack.uploadAddMore} accept="video/*,.mkv,.mp3,.wav,.flac,.ogg,.aac,.jpg,.jpeg,.png" multiple disabled={busy} onFiles={(more) => void addVideos(more)} />
+            </>
+          )}
+        </>
+      )}
+    >
+      {current && (
+        <Field label={`${pack.uploadName} · ${shapes[current.shape]}`}><div className="fld"><Input variant="bare" aria-label={pack.uploadName} maxLength={100} disabled={busy} value={current.title} onChange={(e) => setFile({ title: e.target.value })} /></div></Field>
+      )}
+      <Field label={hint(pack.uploadDescription)}><div className="fld pl-text"><Textarea variant="bare" aria-label={pack.uploadDescription} disabled={busy} value={values.description} onChange={(e) => set({ description: e.target.value })} /></div></Field>
+      <div className="flex"><FileButton label={pack.uploadFromText} accept=".txt,text/plain" disabled={busy} onFiles={([file]) => void readText(file!)} /></div>
+      <Field label={hint(pack.uploadTags)}><div className="fld"><Input variant="bare" aria-label={pack.uploadTags} disabled={busy} value={values.tags} onChange={(e) => set({ tags: e.target.value })} /></div></Field>
+      {!current && hasAudio && (
+        <>
+          <Field label={pack.uploadTemplate}><div className="fld"><Input variant="bare" aria-label={pack.uploadTemplate} disabled={busy} value={shared.template} onChange={(e) => setShared({ template: e.target.value })} /></div></Field>
+          <Field label={pack.uploadDescTemplate}><div className="fld pl-text"><Textarea variant="bare" aria-label={pack.uploadDescTemplate} disabled={busy} value={shared.descriptionTemplate} onChange={(e) => setShared({ descriptionTemplate: e.target.value })} /></div></Field>
+          <div className="flex"><Button variant="outline" disabled={busy || (!shared.template.trim() && !shared.descriptionTemplate.trim())} onClick={applyTemplates}>{pack.uploadTemplateApply}</Button></div>
+        </>
+      )}
+    </PageLayout>
   )
 }

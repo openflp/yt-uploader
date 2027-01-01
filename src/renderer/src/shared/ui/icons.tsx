@@ -1,118 +1,259 @@
-import { forwardRef, type ComponentPropsWithoutRef } from 'react'
+import { forwardRef, type ForwardRefExoticComponent, type RefAttributes, type SVGProps } from 'react'
 import {
-  ArrowLeftIcon as RxArrowLeftIcon,
-  ArrowRightIcon as RxArrowRightIcon,
-  BellIcon as RxBellIcon,
-  CaretSortIcon as RxCaretSortIcon,
-  CheckIcon as RxCheckIcon,
-  ChevronDownIcon as RxChevronDownIcon,
-  ClipboardIcon as RxClipboardIcon,
-  ColorWheelIcon as RxColorWheelIcon,
-  CopyIcon as RxCopyIcon,
-  CounterClockwiseClockIcon as RxCounterClockwiseClockIcon,
-  Cross2Icon as RxCross2Icon,
-  CubeIcon as RxCubeIcon,
-  DesktopIcon as RxDesktopIcon,
-  DotsHorizontalIcon as RxDotsHorizontalIcon,
-  DownloadIcon as RxDownloadIcon,
-  EnterFullScreenIcon as RxEnterFullScreenIcon,
-  ExclamationTriangleIcon as RxExclamationTriangleIcon,
-  ExitFullScreenIcon as RxExitFullScreenIcon,
-  ExternalLinkIcon as RxExternalLinkIcon,
-  FileIcon as RxFileIcon,
-  FilePlusIcon as RxFilePlusIcon,
-  GearIcon as RxGearIcon,
-  GitHubLogoIcon as RxGitHubLogoIcon,
-  GlobeIcon as RxGlobeIcon,
-  GroupIcon as RxGroupIcon,
-  HamburgerMenuIcon as RxHamburgerMenuIcon,
-  HomeIcon as RxHomeIcon,
-  KeyboardIcon as RxKeyboardIcon,
-  MagnifyingGlassIcon as RxMagnifyingGlassIcon,
-  PlusIcon as RxPlusIcon,
-  QuestionMarkCircledIcon as RxQuestionMarkCircledIcon,
-  ReloadIcon as RxReloadIcon,
-  ResetIcon as RxResetIcon,
-  ScissorsIcon as RxScissorsIcon,
-  TrashIcon as RxTrashIcon,
-  UploadIcon as RxUploadIcon,
-  ExitIcon as RxExitIcon,
-  InfoCircledIcon as RxInfoCircledIcon
-} from '@radix-ui/react-icons'
+  IconArrowBackUp,
+  IconArrowForwardUp,
+  IconArrowsShuffle,
+  IconArrowsDiagonal2,
+  IconFilter,
+  IconHelp,
+  IconPlayerStopFilled,
+  IconCut,
+  IconDeviceDesktop,
+  IconDeviceFloppy, IconDisc,
+  IconFileDownload,
+  IconHash,
+  IconHeadphones,
+  IconHourglass,
+  IconLanguage,
+  IconPhoto,
+  IconPlayerPauseFilled,
+  IconPlayerPlayFilled,
+  IconPlayerSkipBackFilled,
+  IconPlayerSkipForwardFilled,
+  IconRepeat,
+  IconRepeatOnce,
+  IconSelector,
+  IconSortAscendingLetters,
+  IconTextCaption,
+  IconUpload,
+  IconVolume,
+  IconVolumeOff
+} from '@tabler/icons-react'
+import { CODICONS, type CodiconName } from './codicons'
 
 /**
- * Единственный источник иконок приложения: Radix Icons.
- * Набор нарисован в сетке 15×15, поэтому размер по умолчанию 15px: так контуры остаются чёткими.
+ * Иконки приложения — единственный источник иконок для всего интерфейса, включая titlebar.
+ *  - Основной набор — Codicons (Microsoft, CC BY 4.0): сетка 16px, заливка. На 16px контуры ложатся ровно
+ *    на пиксели, поэтому иконки чёткие. Пути лежат в ./codicons.ts (сгенерированы из @vscode/codicons).
+ *  - Дополнительный — Tabler: только то, чего в Codicons нет (перемешать, повтор, ножницы, песочные часы…).
+ *    Контур Tabler пересчитывается так, чтобы на экране он был 1px при любом размере, как штрих Codicons.
+ *    Раньше на 16px он был 1,33px (2 в сетке 24px), и линии размывались.
+ * Размер по умолчанию 16px: дробные размеры (14, 15px) масштабируют 16-пиксельную сетку и размывают иконку.
  */
-type AppIconProps = ComponentPropsWithoutRef<typeof RxFileIcon> & { size?: number | string }
 
-function icon(Glyph: typeof RxFileIcon) {
-  return forwardRef<SVGSVGElement, AppIconProps>(function AppIcon({ size = 15, className, ...props }, ref) {
-    return <Glyph ref={ref} width={size} height={size} className={className ? `app-icon ${className}` : 'app-icon'} aria-hidden="true" {...props} />
-  })
+type SvgProps = Omit<SVGProps<SVGSVGElement>, 'ref' | 'stroke'>
+export type AppIconProps = SvgProps & { size?: number | string; stroke?: number | string }
+type AppIcon = ForwardRefExoticComponent<AppIconProps & RefAttributes<SVGSVGElement>>
+
+/** Толщина контура Tabler на экране, px (как штрих Codicons). */
+const STROKE_PX = 1
+
+/** Контур Tabler задан в сетке 24px и масштабируется вместе с иконкой: пересчёт даёт ровно STROKE_PX на экране. */
+function strokeFor(size: number): number {
+  return Number.isFinite(size) && size > 0 ? (STROKE_PX * 24) / size : 1.5
 }
 
-export const FileIcon = icon(RxFileIcon)
-export const FilePlusIcon = icon(RxFilePlusIcon)
-export const OpenExternalIcon = icon(RxExternalLinkIcon)
-export const PlusIcon = icon(RxPlusIcon)
-export const SearchIcon = icon(RxMagnifyingGlassIcon)
-export const TrashIcon = icon(RxTrashIcon)
-export const CopyIcon = icon(RxCopyIcon)
-export const CutIcon = icon(RxScissorsIcon)
-export const PasteIcon = icon(RxClipboardIcon)
-export const SelectAllIcon = icon(RxGroupIcon)
-export const UndoIcon = icon(RxResetIcon)
-export const RestoreIcon = icon(RxCounterClockwiseClockIcon)
-export const ExpandIcon = icon(RxEnterFullScreenIcon)
-export const ShrinkIcon = icon(RxExitFullScreenIcon)
-export const MenuIcon = icon(RxHamburgerMenuIcon)
-export const ChevronDownIcon = icon(RxChevronDownIcon)
-export const HomeIcon = icon(RxHomeIcon)
-export const ArrowLeftIcon = icon(RxArrowLeftIcon)
-export const ArrowRightIcon = icon(RxArrowRightIcon)
-export const CheckIcon = icon(RxCheckIcon)
-export const AlertIcon = icon(RxExclamationTriangleIcon)
-export const HelpIcon = icon(RxQuestionMarkCircledIcon)
-export const CloseIcon = icon(RxCross2Icon)
-export const SettingsIcon = icon(RxGearIcon)
-export const KeyboardIcon = icon(RxKeyboardIcon)
-export const GithubIcon = icon(RxGitHubLogoIcon)
-export const DesktopIcon = icon(RxDesktopIcon)
-export const ImportIcon = icon(RxUploadIcon)
-export const LanguageIcon = icon(RxGlobeIcon)
-export const MoreIcon = icon(RxDotsHorizontalIcon)
-export const PaletteIcon = icon(RxColorWheelIcon)
-export const RefreshIcon = icon(RxReloadIcon)
-export const SampleIcon = icon(RxDownloadIcon)
-export const BellIcon = icon(RxBellIcon)
-export const PluginsIcon = icon(RxCubeIcon)
-export const AccountSwitchIcon = icon(RxCaretSortIcon)
-export const XIcon = CloseIcon
-export const HeadCloseIcon = CloseIcon
+function codicon(name: CodiconName, defaultSize = 16): AppIcon {
+  const data: { box?: string; paths: readonly { d: string; evenOdd?: true }[] } = CODICONS[name]
+  const Glyph = forwardRef<SVGSVGElement, AppIconProps>(function Glyph({ size = defaultSize, stroke: _stroke, className, ...props }, ref) {
+    return (
+      <svg
+        ref={ref}
+        xmlns="http://www.w3.org/2000/svg"
+        width={size}
+        height={size}
+        viewBox={data.box ?? '0 0 16 16'}
+        fill="currentColor"
+        className={className ? `cd-icon ${className}` : 'cd-icon'}
+        aria-hidden="true"
+        {...props}
+      >
+        {data.paths.map((path, index) => (
+          <path key={index} d={path.d} fillRule={path.evenOdd ? 'evenodd' : undefined} clipRule={path.evenOdd ? 'evenodd' : undefined} />
+        ))}
+      </svg>
+    )
+  })
+  Glyph.displayName = `Codicon(${name})`
+  return Glyph
+}
 
-/** В Radix нет «повторить»: это отражённая «отменить». */
-export const RedoIcon = forwardRef<SVGSVGElement, AppIconProps>(function RedoIcon({ style, ...props }, ref) {
-  return <UndoIcon ref={ref} style={{ transform: 'scaleX(-1)', ...style }} {...props} />
+type TablerGlyph = typeof IconDisc
+
+/** Обёртка Tabler с контуром 1px на экране; нужна и разделам, целиком сделанным на Tabler (настройки). */
+/** fixedStroke: для залитых иконок (…Filled) контур не нужен — передаётся 0. */
+export function tablerIcon(Glyph: TablerGlyph, defaultSize = 16, fixedStroke?: number): AppIcon {
+  const AppIcon = forwardRef<SVGSVGElement, AppIconProps>(function AppIcon({ size = defaultSize, stroke, ...props }, ref) {
+    const width = stroke ?? fixedStroke ?? strokeFor(Number(size))
+    return <Glyph ref={ref} size={size} stroke={width} aria-hidden="true" {...(props as object)} />
+  })
+  AppIcon.displayName = Glyph.displayName
+  return AppIcon
+}
+
+// ── Файлы и папки ──
+export const FileIcon = codicon('file')
+export const FilePlusIcon = codicon('new-file')
+export const FolderIcon = codicon('folder')
+export const FolderOpenIcon = codicon('folder-opened')
+export const FolderOutIcon = codicon('folder-opened')
+export const OpenExternalIcon = codicon('link-external')
+export const DownloadIcon = codicon('download')
+export const UploadIcon = tablerIcon(IconUpload, 32)
+export const ImportIcon = tablerIcon(IconUpload)
+export const SampleIcon = tablerIcon(IconFileDownload)
+
+// ── Музыка и теги ──
+export const NoteIcon = codicon('music')
+export const DiscIcon = tablerIcon(IconDisc)
+
+/** Одиночная восьмая нота в сетке Tabler (24px, скруглённые концы): ни в Codicons, ни в Tabler такой нет. */
+export const EighthNoteIcon = forwardRef<SVGSVGElement, AppIconProps>(function EighthNoteIcon(
+  { size = 16, stroke, color = 'currentColor', ...props },
+  ref
+) {
+  return (
+    <svg
+      ref={ref}
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth={stroke ?? strokeFor(Number(size))}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <circle cx="8" cy="18" r="3" />
+      <path d="M11 18V4q1 5 7 7" />
+    </svg>
+  )
 })
 
-/**
- * Переключатель боковой панели в сетке Radix 15×15 (в самом наборе такого глифа нет).
- * Panel Left: колонка залита. Panel Left Minimized (off): узкая полоска у края. Правая панель — зеркальное отражение.
- */
-export function SidebarIcon({ off = false, side = 'left', size = 15, className }: { off?: boolean; side?: 'left' | 'right'; size?: number; className?: string }) {
+export const ArtistIcon = codicon('person')
+export const NumberIcon = tablerIcon(IconHash)
+export const ImageIcon = codicon('file-media')
+/** Обложка трека: Tabler (фото), как было до перехода на Codicons. */
+export const CoverIcon = tablerIcon(IconPhoto)
+export const BadgeIcon = codicon('tag')
+export const NotesIcon = codicon('note')
+export const LyricsIcon = tablerIcon(IconTextCaption)
+export const HeadphonesIcon = tablerIcon(IconHeadphones)
+
+// ── Действия ──
+export const PlusIcon = codicon('add')
+export const SearchIcon = codicon('search')
+export const FilterIcon = tablerIcon(IconFilter)
+export const RefreshIcon = codicon('refresh')
+export const ReloadIcon = codicon('debug-restart')
+export const ClearResultsIcon = codicon('circle-slash')
+export const ClearListIcon = codicon('clear-all')
+export const TrashIcon = codicon('trash')
+export const CopyIcon = codicon('copy')
+export const CutIcon = tablerIcon(IconCut)
+export const PasteIcon = codicon('clippy')
+export const SelectAllIcon = codicon('list-selection')
+export const UndoIcon = tablerIcon(IconArrowBackUp)
+export const RedoIcon = tablerIcon(IconArrowForwardUp)
+export const RestoreIcon = codicon('history')
+export const PencilIcon = codicon('edit')
+export const EyeIcon = codicon('eye')
+export const EyeOffIcon = codicon('eye-closed')
+export const PinIcon = codicon('pin')
+export const UnpinIcon = codicon('unpin')
+export const QuitIcon = codicon('sign-out')
+export const ExpandIcon = codicon('screen-full')
+export const ShrinkIcon = codicon('screen-normal')
+export const GripIcon = codicon('gripper')
+export const ResizeIcon = tablerIcon(IconArrowsDiagonal2)
+
+// ── Сортировка и вид ──
+export const SortNameIcon = tablerIcon(IconSortAscendingLetters)
+export const CreatedIcon = codicon('calendar')
+export const ModifiedIcon = codicon('clockface')
+export const DurationIcon = tablerIcon(IconHourglass)
+export const OrderIcon = codicon('list-ordered')
+export const ViewListIcon = codicon('list-flat')
+export const ViewTreeIcon = codicon('list-tree')
+export const SectionsIcon = codicon('list-tree')
+export const LayoutIcon = codicon('layout')
+export const MenuIcon = codicon('menu')
+
+// ── Навигация ──
+export const ChevronUpIcon = codicon('chevron-up')
+export const ChevronDownIcon = codicon('chevron-down')
+export const ChevronRightIcon = codicon('chevron-right')
+export const YearPrevIcon = codicon('chevron-left')
+export const YearNextIcon = codicon('chevron-right')
+export const ArrowLeftIcon = codicon('arrow-left')
+export const ArrowRightIcon = codicon('arrow-right')
+export const MoreIcon = codicon('ellipsis')
+export const ComboIcon = tablerIcon(IconSelector)
+
+// ── Состояния ──
+export const CheckIcon = codicon('check')
+export const CircleCheckIcon = codicon('pass')
+export const AlertIcon = codicon('warning')
+export const TriangleAlertIcon = AlertIcon
+export const OctagonXIcon = codicon('error')
+export const InfoIcon = codicon('info')
+export const HelpIcon = tablerIcon(IconHelp)
+export const CloseIcon = codicon('close')
+export const SaveIcon = tablerIcon(IconDeviceFloppy)
+export const XIcon = CloseIcon
+export const Loader2Icon = codicon('loading')
+
+// ── Воспроизведение в меню и палитре (Codicons) ──
+export const PlayIcon = codicon('play')
+export const PauseIcon = codicon('debug-pause')
+export const StopIcon = tablerIcon(IconPlayerStopFilled, 16, 0)
+
+// ── Плеер: целиком на Tabler (залитые кнопки транспорта, как было изначально) ──
+export const PlayerPlayIcon = tablerIcon(IconPlayerPlayFilled, 16, 0)
+export const PlayerPauseIcon = tablerIcon(IconPlayerPauseFilled, 16, 0)
+export const SkipPrevIcon = tablerIcon(IconPlayerSkipBackFilled, 18, 0)
+export const SkipNextIcon = tablerIcon(IconPlayerSkipForwardFilled, 18, 0)
+export const ShuffleIcon = tablerIcon(IconArrowsShuffle)
+export const RepeatIcon = tablerIcon(IconRepeat)
+export const RepeatOneIcon = tablerIcon(IconRepeatOnce)
+export const VolumeIcon = tablerIcon(IconVolume)
+export const VolumeOffIcon = tablerIcon(IconVolumeOff)
+
+// ── Настройки и приложение ──
+export const SettingsIcon = codicon('gear')
+export const KeyboardIcon = codicon('record-keys')
+export const LanguageIcon = tablerIcon(IconLanguage)
+export const BracesIcon = codicon('json')
+export const DesktopIcon = tablerIcon(IconDeviceDesktop)
+export const RocketIcon = codicon('rocket')
+export const BugIcon = codicon('bug')
+export const GithubIcon = codicon('github-inverted')
+
+/** Обновление и стоп лежат друг на друге и перетекают, а не сменяются кадром. */
+export function RefreshStopIcon({ stop }: { stop: boolean }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 15 15" fill="none" stroke="currentColor" className={className ? `app-icon ${className}` : 'app-icon'} style={side === 'right' ? { transform: 'scaleX(-1)' } : undefined} aria-hidden="true">
-      <rect x="1.5" y="2.5" width="12" height="10" rx="1.5" />
-      {off ? <path d="M4 5v5" strokeLinecap="round" /> : (
-        <>
-          <path d="M5.5 2.5v10" />
-          <path d="M3 2.5h2.5v10H3A1.5 1.5 0 0 1 1.5 11V4A1.5 1.5 0 0 1 3 2.5Z" fill="currentColor" stroke="none" />
-        </>
-      )}
-    </svg>
+    <span className={stop ? 'icon-swap is-stop' : 'icon-swap'}>
+      <RefreshIcon />
+      <StopIcon />
+    </span>
   )
 }
 
-export const AboutIcon = icon(RxInfoCircledIcon)
-export const QuitIcon = icon(RxExitIcon)
+// ── Переключатели панелей: вид зависит от состояния (off — панель скрыта) ──
+type ToggleProps = AppIconProps & { off?: boolean }
+
+const SidebarOn = codicon('layout-sidebar-left')
+const SidebarOff = codicon('layout-sidebar-left-off')
+const PanelOn = codicon('layout-panel')
+const PanelOff = codicon('layout-panel-off')
+
+export function SidebarIcon({ off = false, ...props }: ToggleProps) {
+  return off ? <SidebarOff {...props} /> : <SidebarOn {...props} />
+}
+
+export function PlayerToggleIcon({ off = false, ...props }: ToggleProps) {
+  return off ? <PanelOff {...props} /> : <PanelOn {...props} />
+}

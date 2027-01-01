@@ -23,14 +23,17 @@ export function extrasOf({ playlistId, files }: UploadRequest): Extra[] {
 }
 
 /** Одно дополнение к загруженному видео. Ошибка здесь видео не отменяет. */
-export async function applyExtra(kind: Extra, videoId: string, { playlistId, captionLang, files }: UploadRequest, token: string, signal: AbortSignal): Promise<void> {
+export async function applyExtra(kind: Extra, videoId: string, { playlistId, captionLang, files }: UploadRequest, token: string, signal: AbortSignal, shrink?: (file: string) => Uint8Array): Promise<void> {
   const post = async (url: string, type: string, body: BodyInit) => {
     const response = await fetch(url, { method: 'POST', signal, headers: { authorization: `Bearer ${token}`, 'content-type': type }, body })
     if (!response.ok) throw new Error(`upload/extra ${response.status}`)
   }
   if (kind === 'thumbnail') {
     const file = files.thumbnail!
-    await post(`${UPLOAD}/thumbnails/set?uploadType=media&videoId=${videoId}`, /\.png$/i.test(file) ? 'image/png' : 'image/jpeg', new Uint8Array(await small(file, 2 * 1024 * 1024)))
+    // YouTube принимает миниатюру до 2 МБ: картинку крупнее пережимаем в JPEG
+    const big = shrink && (await stat(file)).size > 2 * 1024 * 1024
+    const type = !big && /\.png$/i.test(file) ? 'image/png' : 'image/jpeg'
+    await post(`${UPLOAD}/thumbnails/set?uploadType=media&videoId=${videoId}`, type, new Uint8Array(big ? shrink(file) : await small(file, 2 * 1024 * 1024)))
   } else if (kind === 'playlist') {
     await post(`${API}/playlistItems?part=snippet`, 'application/json', JSON.stringify({ snippet: { playlistId, resourceId: { kind: 'youtube#video', videoId } } }))
   } else {

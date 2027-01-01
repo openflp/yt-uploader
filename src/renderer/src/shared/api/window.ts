@@ -1,14 +1,51 @@
 import type { LocaleId } from '@shared/i18n'
 import type { LanguagePack } from '@shared/language-pack'
 import type { ReleaseInfo } from '@shared/update'
-import type { JobAction, QueueSnapshot } from '@shared/upload'
-import type { Account, AppSettings, AppSettingsSnapshot, MenuCommand, UploadMeta } from '@shared/types'
+import type { StoredRhythm } from '@shared/analysis'
+import type { AppSettings, AppSettingsSnapshot, CoverArt, HistoryMap, MenuCommand, NativeShortcuts, ProgressEvent, RenameKind, RenameResult, TrackSnapshot, WriteJob, WriteState, WriteResult } from '@shared/types'
 
-export interface AppApi {
+export interface MusicApi {
   platform: NodeJS.Platform
   // Язык из установщика; null, если он не выбран (main передаёт его аргументом окна).
   installLocale: LocaleId | null
+  openFiles: () => Promise<string[]>
+  openFolder: () => Promise<string[]>
+  pickFolder: () => Promise<string | null>
+  // stream: true — треки приходят только пачками через onTrackBatch, итоговый массив пустой.
+  // Ответ может прийти раньше последних пачек, поэтому конец потока приходит отдельно (onTrackEnd с тем же id).
+  takeTruncated: (id: string) => Promise<boolean>
+  readTags: (paths: string[], options?: { stream?: boolean; id?: string; all?: boolean }) => Promise<TrackSnapshot[]>
+  cancelRead: () => void
+  renamePath: (path: string, name: string, kind: RenameKind) => Promise<RenameResult>
+  missingPaths: (paths: string[]) => Promise<string[]>
+  watchDirs: (deep: string[], shallow: string[]) => void
+  onDirsChanged: (callback: (dir: string) => void) => () => void
+  readDetails: (paths: string[]) => Promise<TrackSnapshot[]>
+  readRhythm: (path: string) => Promise<StoredRhythm>
+  readCovers: (paths: string[]) => Promise<{ path: string; cover: CoverArt | null }[]>
+  onTrackBatch: (callback: (tracks: TrackSnapshot[]) => void) => () => void
+  onTrackEnd: (callback: (id: string) => void) => () => void
+  writeTags: (jobs: WriteJob[], state?: WriteState) => Promise<WriteResult[]>
+  writeControl: (state: WriteState) => Promise<void>
+  getPathForFile: (file: File) => string
+  onProgress: (callback: (event: ProgressEvent) => void) => () => void
+  openCover: () => Promise<CoverArt | null>
+  saveCover: (cover: CoverArt) => Promise<boolean>
   saveText: (file: { text: string; name: string }) => Promise<boolean>
+  saveCopy: (job: WriteJob) => Promise<WriteResult>
+  getHistory: () => Promise<HistoryMap>
+  pushHistory: (entries: Partial<HistoryMap>) => Promise<HistoryMap>
+  dragFiles: (paths: string[]) => void
+  setWindowButtonsHidden: (hidden: boolean) => void
+  copyFiles: (paths: string[]) => Promise<void>
+  saveList(kind: import('@shared/export-lists').ListKind, rows: import('@shared/export-lists').ListRow[]): Promise<boolean>
+  saveZip(rows: import('@shared/export-lists').ListRow[], options: { folders: boolean; images: boolean; playlist: boolean; roots?: string[] }): Promise<{ files: number; failed: number } | null>
+  saveFolderCovers(paths: string[], name?: string): Promise<{ saved: number; skipped: number; exists: number; noCover: number; failed: number }>
+  copyText: (text: string) => Promise<void>
+  revealPath: (path: string) => Promise<void>
+  revealDir: (path: string) => Promise<void>
+  openPath: (path: string) => Promise<void>
+  openDir: (path: string) => Promise<void>
   openRepository: () => Promise<void>
   openReleases: () => Promise<void>
   openRelease: (tag: string) => Promise<void>
@@ -23,21 +60,12 @@ export interface AppApi {
   getAppSettings: () => Promise<AppSettingsSnapshot>
   setAppSettings: (patch: Partial<AppSettings>) => Promise<AppSettingsSnapshot>
   loadLanguagePack: () => Promise<LanguagePack | null>
+  setShortcuts: (shortcuts: NativeShortcuts) => Promise<void>
   confirmClose: () => Promise<void>
+  // Пути из командной строки: первый вызов забирает накопленные при запуске, затем они приходят событием.
+  takeLaunchPaths: () => Promise<string[]>
+  onOpenPaths: (callback: (paths: string[]) => void) => () => void
+  isElevated: () => Promise<boolean>
   onCloseQuery: (callback: () => void) => () => void
-  importOAuthClient: () => Promise<boolean>
-  importDroppedClient: (file: File) => Promise<boolean>
-  cancelSignIn: () => Promise<void>
-  setActiveAccount: (id: string) => Promise<void>
-  secretsPersistent: () => Promise<boolean>
-  allowWeakStorage: () => Promise<void>
-  playlists: (accountId: string) => Promise<{ id: string; title: string }[]>
-  addToQueue: (items: { meta: UploadMeta; video: File; thumbnail: File | null; captions: File | null }[]) => Promise<{ name: string; reason: string }[]>
-  queueList: () => Promise<QueueSnapshot>
-  queueAct: (id: string, action: JobAction) => Promise<void>
-  onQueue: (callback: (snapshot: QueueSnapshot) => void) => () => void
-  signIn: () => Promise<Account>
-  accounts: () => Promise<Account[]>
-  signOut: (id: string) => Promise<{ revoked: boolean }>
   onMenu: (callback: (command: MenuCommand) => void) => () => void
 }

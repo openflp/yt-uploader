@@ -1,9 +1,11 @@
-
-import { Switch } from '@/shared/ui/switch'
-import { createContext, useContext, type ReactNode } from 'react'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu'
+import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
+import { createContext, useContext, useId, useRef, useState, useEffect, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { useI18n } from '@/shared/i18n'
+import { Collapse as SharedCollapse } from '@/shared/ui/collapse'
 import { HelpTip } from '@/shared/ui/help-tip'
-import { MoreIcon } from './settings-icons'
+import { MoreIcon, YearNextIcon, YearPrevIcon } from './settings-icons'
 
 /** Строка поиска (в нижнем регистре) — доступна всем строкам настроек для подсветки. */
 export const FindContext = createContext('')
@@ -29,7 +31,7 @@ export function Hl({ text }: { text: string }) {
 }
 
 /** Название строки с необязательной подсказкой (?). */
-function RowTitle({ title, hint, htmlFor }: { title: string; hint?: string; htmlFor?: string }) {
+export function RowTitle({ title, hint, htmlFor }: { title: string; hint?: string; htmlFor?: string }) {
   const text = <b><Hl text={title} /></b>
   return (
     <span className="st-title">
@@ -96,5 +98,115 @@ export function RowMenu({ label, children, onCloseAutoFocus }: { label: string; 
         {children}
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+/** Плавное появление и исчезновение блока; после анимации прокрутка и тени пересчитываются. */
+export function Collapse({ open, children }: { open: boolean; children: ReactNode }) {
+  const settled = useContext(SettleContext)
+  return (
+    <SharedCollapse open={open} innerClassName="st-page" onSettled={settled}>
+      {children}
+    </SharedCollapse>
+  )
+}
+
+export function StepRow({ label, hint, wide = false, value, min, max, onChange }: { label: string; hint?: string; wide?: boolean; value: number; min: number; max: number; onChange: (value: number) => void }) {
+  const { pack } = useI18n()
+  const id = useId()
+  const [draft, setDraft] = useState<string | null>(null)
+  const valueRef = useRef(value)
+  valueRef.current = value
+  const timer = useRef<number | null>(null)
+  const digits = String(max).length
+  const draftOk = new RegExp(`^\\d{0,${digits}}$`)
+  const limit = (raw: number) => Math.max(min, Math.min(max, raw))
+  const clamp = (raw: string) => limit(Number(raw))
+  const apply = (next: number) => {
+    const clamped = limit(next)
+    if (clamped === valueRef.current) return
+    valueRef.current = clamped
+    onChange(clamped)
+  }
+  const stop = () => {
+    if (timer.current === null) return
+    window.clearTimeout(timer.current)
+    timer.current = null
+  }
+  useEffect(() => stop, [])
+  /** Нажатие меняет значение сразу; если шеврон удерживать, значение идёт дальше и ускоряется. */
+  const hold = (dir: 1 | -1) => (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0) return
+    event.currentTarget.setPointerCapture(event.pointerId)
+    setDraft(null)
+    stop()
+    apply(valueRef.current + dir)
+    let delay = 380
+    const repeat = () => {
+      const next = limit(valueRef.current + dir)
+      if (next === valueRef.current) {
+        timer.current = null
+        return
+      }
+      apply(next)
+      delay = delay > 120 ? 120 : Math.max(40, delay * 0.9)
+      timer.current = window.setTimeout(repeat, delay)
+    }
+    timer.current = window.setTimeout(repeat, delay)
+  }
+  const commit = () => {
+    if (draft !== null && draft !== '') apply(clamp(draft))
+    setDraft(null)
+  }
+  return (
+    <SettingsRow title={label} hint={hint} htmlFor={id}>
+      <div className={wide ? 'st-step wide' : 'st-step'}>
+        <button
+          type="button"
+          className="st-step-btn"
+          aria-label={pack.less}
+          disabled={value <= min}
+          onPointerDown={hold(-1)}
+          onPointerUp={stop}
+          onPointerCancel={stop}
+          onLostPointerCapture={stop}
+          onClick={(event) => { if (event.detail === 0) { setDraft(null); apply(valueRef.current - 1) } }}
+        >
+          <YearPrevIcon />
+        </button>
+        <Input variant="bare"
+          id={id}
+          className="st-input"
+          inputMode="numeric"
+          autoComplete="off"
+          value={draft ?? String(value)}
+          onFocus={(event) => event.currentTarget.select()}
+          onChange={(event) => { if (draftOk.test(event.target.value)) setDraft(event.target.value) }}
+          onBlur={commit}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') commit()
+            else if (event.key === 'Escape' && draft !== null) { event.stopPropagation(); setDraft(null) }
+            else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+              event.preventDefault()
+              setDraft(null)
+              apply(valueRef.current + (event.key === 'ArrowUp' ? 1 : -1))
+            }
+          }}
+        />
+        <button
+          type="button"
+          className="st-step-btn"
+          aria-label={pack.moreNum}
+          disabled={value >= max}
+          onPointerDown={hold(1)}
+          onPointerUp={stop}
+          onPointerCancel={stop}
+          onLostPointerCapture={stop}
+          onClick={(event) => { if (event.detail === 0) { setDraft(null); apply(valueRef.current + 1) } }}
+        >
+          <YearNextIcon />
+        </button>
+      </div>
+    </SettingsRow>
   )
 }

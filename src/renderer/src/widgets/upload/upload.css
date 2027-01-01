@@ -1,11 +1,9 @@
 .upload-button { flex: none; justify-content: center; gap: 6px; padding: 0 8px; color: var(--text); font: inherit; cursor: pointer; }
 .upload-button:disabled { opacity: .5; cursor: default; }
 .fld.upload-button-side { flex: none; width: auto; padding: 0 12px; white-space: nowrap; container-type: normal; }
-.fld.upload-text { flex: none; height: auto; }
-.fld.upload-text textarea { height: 96px; }
-/* .fld растягивается по строке; в колонке формы это сжимало бы его по высоте */
-.upload-form > .fld { flex: none; }
 .fld.upload-button { background: var(--st-field); }
 .fld.upload-button:hover:not(:disabled) { background: var(--st-field-hover); }
 /* общий сброс button перебивает цвет варианта, поэтому задаём его здесь */
 .upload-submit { background: var(--accent); color: var(--on-accent); }
+/* снизу отступ на высоту шапки (40px): зона загрузки ровно по центру всего блока */
+.upload-form.upload-empty { padding-bottom: 56px; }

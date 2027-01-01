@@ -1,4 +1,9 @@
+// Высота и окно виртуального списка считаются из числа строк, а не из scrollHeight:
+// измеренный DOM во время догрузки прыгает и тянет за собой ползунок.
 
+export function contentSpan(count: number, row: number, tail = 0): number {
+  return count * row + tail
+}
 
 export function virtualRange(
   scroll: number,

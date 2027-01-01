@@ -1,24 +1,28 @@
-# Правила для агентов (и людей)
+# Agent notes
 
-YT Uploader: desktop-клиент YouTube на Electron + React + TypeScript. Что строим: `docs/PRODUCT.md`.
+The project is Music Tag Editor. The interface is already built: change behavior, do not rewrite the skeleton.
 
-## Перед любой задачей
-1. Прочитать `docs/ARCHITECTURE.md` и `docs/COMPONENTS.md`; для данных, IPC, сети, плагинов и обновлений также `docs/SECURITY.md`.
-2. Найти существующее решение (`rg`). **Дубли запрещены**: расширяй то, что есть. Новый компонент, хук, стор или токен допустим, только если подходящего нет; тогда добавь его в `docs/COMPONENTS.md`.
+## Boundaries
 
-## Безопасность (не обсуждается)
-- Токены, client secret и ключи живут только в main-процессе, шифруются `safeStorage`. Никогда в renderer, `localStorage`, логах, репозитории, тестовых фикстурах.
-- Окна: `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`. CSP не ослаблять.
-- Renderer не ходит в Google напрямую и не получает произвольные пути: только типизированный IPC из `shared/types.ts`, вход проверяется в main.
-- Не скачивать видео с YouTube: это запрещено правилами API.
-- Новая зависимость только с обоснованием и зафиксированной версией.
+- Files and tags live only in `electron/`. The renderer calls `window.musicTagEditor`.
+- Keep `contextIsolation: true`, `nodeIntegration: false` and `sandbox: true`. Do not weaken them for convenience.
+- Only changed fields are written. The logic is in `shared/plan.ts` and is tested in `tests/plan.test.ts`.
+- Cover art is limited to 8 MB. Paths and jobs pass through `electron/services/validate.ts`.
+- Styles are CSS variables in `src/renderer/src/app/styles.css` (entry point; the rules live in `src/renderer/src/app/styles/`). Do not add inline styles in project code. The production CSP allows them only because UI libraries need them; inline scripts stay forbidden.
 
-## Код и интерфейс
-- Слои: `app → widgets → features → entities → shared`, импорт только вниз, слайсы друг друга не импортируют, снаружи только через `index.ts`.
-- Цвета только из `app/tokens.css` (нейтральные серые; цветные лишь danger и switch). Иконки только из `shared/ui/icons.tsx` (Radix).
-- Тексты интерфейса только через `shared/i18n` (ru и en).
+## Verification
 
-Полные правила единообразия: `docs/CONSISTENCY.md`.
+After changes to main, preload, the store or the write plan:
 
-## Готово, когда
-`npm run typecheck`, `npm run lint:css`, `npm run lint:consistency` и `npm test` проходят, добавлены тесты на новую логику, документы обновлены. Если что-то не запускалось, прямо сказать об этом.
+```bash
+npm run typecheck
+npm test
+```
+
+After changes to the window:
+
+```bash
+npm run dev
+```
+
+Check the empty screen, dropping several files, "apply to all", different values in a multi-selection and "Save all".

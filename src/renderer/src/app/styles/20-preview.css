@@ -1,0 +1,289 @@
+/* ════════════════════════════════════════════════════════════════
+   ТЕНЬ ПО КРАЮ У INPUT
+   Текст, не помещающийся в поле, затухает у края вместо жёсткого обреза. Тень отображается
+   только с той стороны, где есть скрытая часть текста. Состояние data-fade-l / data-fade-r
+   выставляет компонент Input (input.tsx): у <input> нет scroll-timeline, поэтому, в отличие от
+   блока «ТЕНЬ ПО КРАЮ», здесь расчёт ведётся в JS.
+   Блок расположен в конце файла и переопределяет маски .fld.stepped и .fld:has(.chevron).
+   ════════════════════════════════════════════════════════════════ */
+
+/* stylelint-disable-next-line length-zero-no-unit */
+@property --il { syntax: "<length>"; inherits: false; initial-value: 0; }
+
+/* stylelint-disable-next-line length-zero-no-unit */
+@property --ir { syntax: "<length>"; inherits: false; initial-value: 0; }
+
+input[data-fade-l][data-fade-r] {
+  --il: 0px;
+  --ir: 0px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, black var(--il), black calc(100% - var(--ir)), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, black var(--il), black calc(100% - var(--ir)), transparent 100%);
+  transition: --il var(--dur-2) ease, --ir var(--dur-2) ease;
+}
+
+/* Поля со степперами и шевроном: постоянная тень со стороны кнопок сохраняется. */
+.fld.stepped input[data-fade-l][data-fade-r] { --il: 8px; --ir: 8px; }
+
+.fld:has(.chevron) input[data-fade-l][data-fade-r] { --ir: 18px; }
+
+input[data-fade-l="true"][data-fade-r] { --il: 20px; }
+
+input[data-fade-r="true"][data-fade-l] { --ir: 20px; }
+
+@container fld (max-width: 51px) {
+  .fld.stepped input[data-fade-l][data-fade-r] { --il: 0px; --ir: 0px; }
+  .fld:has(.chevron) input[data-fade-l][data-fade-r] { --ir: 0px; }
+}
+
+/* Поля операторов и шаблонов выгрузки: заливка и кольцо фокуса на самом input,
+   поэтому маска обрезала бы кольцо по краю поля. */
+.st-op input.st-input[data-fade-l][data-fade-r] {
+  -webkit-mask-image: none;
+  mask-image: none;
+  transition: background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   ПРЕДПРОСМОТР ФАЙЛА
+   Карточка при наведении на строку списка (появляется с задержкой).
+   ════════════════════════════════════════════════════════════════ */
+
+.track-preview {
+  position: fixed;
+  z-index: var(--z-tip);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: max-content;
+  min-width: 260px;
+  max-width: 380px;
+  padding: 10px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-item);
+  background: var(--menu-bg);
+  box-shadow: var(--shadow-pop);
+  color: var(--text);
+  text-align: left;
+  user-select: none;
+  pointer-events: none;
+  animation: ui-fade-in 0.16s ease both;
+}
+
+.track-preview-head { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+
+.track-preview-cover {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--r-ctl);
+  object-fit: cover;
+  background: var(--fill-2);
+  color: var(--muted);
+}
+
+.track-preview-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+.track-preview-copy strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.track-preview-copy span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.track-preview-copy .track-preview-sub { color: var(--faint); }
+
+.track-preview p { margin: 0; }
+
+.track-preview-facts { color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+
+.track-preview-error { color: var(--danger); font-size: var(--fs-sm); }
+
+.track-preview-file {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.track-preview-path {
+  color: var(--faint);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track-preview { animation: none; }
+}
+
+/* ── «Новое» в sidebar: та же форма, что у поиска, но акцентнее текста ── */
+.sidebar-new { color: var(--text-2); }
+.sidebar-new:hover { color: var(--text); }
+
+/* ── Название файла в titlebar ──
+   Хост позиционирует useTitleAnchor (left и max-width в px по геометрии окна). Левый край не зависит от длины имени,
+   правый ограничен группой кнопок панелей: длинное имя не сдвигает заголовок и обрезается затуханием (FadeText).
+   Центральная колонка заголовка имеет layout containment, и host позиционируется внутри неё. */
+#mte-titlebar-title-host {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-app-region: drag;
+}
+
+#mte-titlebar-title-host:not([data-placed]) { visibility: hidden; }
+
+#mte-titlebar-title-host .head-title-row { flex: 1; min-width: 0; max-width: 100%; }
+/* Название занимает всё место до кнопок справа: край затухания всегда там же. */
+#mte-titlebar-title-host .head-title-row > .head-title { flex: 1 1 0; min-width: 0; }
+
+#mte-titlebar-title-host .head-title {
+  font-size: var(--fs-md);
+  /* У заголовка окна line-height: 1, а FadeText обрезает по своей рамке: без запаса срезались «р», «у», «д», «_». */
+  line-height: 20px;
+  -webkit-app-region: drag;
+}
+
+#mte-titlebar-title-host .head-app-name {
+  color: var(--text-2);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-regular);
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+/* Режим выбора без строки поиска: фокус на самом списке, рамка не нужна. */
+.command-glass [data-slot="command"]:focus { outline: none; }
+
+/* ── Вкладки в шапке редактора (на одной линии с undo/redo) ── */
+.track-head .head-copy > [data-slot="tabs"] { width: 100%; }
+
+.track-head .sheet-tabs {
+  width: 100%;
+  margin: 0;
+}
+
+.tag-table > .fld { flex: none; }
+.editor .groups.main-pane { overflow: hidden; }
+.editor .main-pane .tag-grid .form-row { grid-template-columns: 140px minmax(0, 1fr); gap: 12px; margin: 0; padding: 6px var(--st-pad); border: 0; border-radius: 0; font-size: var(--fs-sm); }
+.editor .main-pane .tag-grid .form-row:hover { background: var(--st-card-hover); }
+.editor .main-pane .tag-grid .fld.area textarea { height: 56px; }
+/* Комментарий и текст песни: системные ползунок и ручка скрыты, вместо них наши (ScrollTextarea). */
+.fld .scroll-area { display: flex; flex: 1; min-width: 0; }
+.fld .scroll-area textarea::-webkit-scrollbar { display: none; }
+.editor .fld.area .scroll-area > .cmd-rail-y { top: 2px; right: 0; bottom: 10px; }
+/* Тени у краёв, как в окне ошибки: мягкое затухание в цвет поля, без линии. */
+.editor .fld.area .scroll-area > .cmd-edge { height: 16px; }
+.editor .fld.area .scroll-area > .cmd-edge.top { background: linear-gradient(var(--st-field), transparent); border-radius: var(--r-ctl) var(--r-ctl) 0 0; }
+.editor .fld.area .scroll-area > .cmd-edge.bottom { background: linear-gradient(transparent, var(--st-field)); border-radius: 0 0 var(--r-ctl) var(--r-ctl); }
+.editor .fld.area:hover:not(:focus-within) .scroll-area > .cmd-edge.top { background: linear-gradient(var(--st-field-hover), transparent); }
+.editor .fld.area:hover:not(:focus-within) .scroll-area > .cmd-edge.bottom { background: linear-gradient(transparent, var(--st-field-hover)); }
+/* Растягивание за всю нижнюю границу; черта по центру подсказывает, что поле можно тянуть. */
+.scroll-area-resize { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; display: grid; height: 10px; place-items: center; cursor: ns-resize; touch-action: none; }
+.scroll-area-resize::after { content: ""; width: 28px; height: 3px; border-radius: var(--r-pill); background: var(--fill-3); }
+.scroll-area-resize:hover::after, .scroll-area-resize:active::after { background: var(--muted); }
+.editor .main-pane .tag-grid .form-row.cover-row { align-items: start; }
+.cover-value { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: min(160px, 100%); min-width: 0; }
+.cover-thumb-btn { display: grid; flex: none; place-items: center; width: 100%; aspect-ratio: 1; padding: 0; overflow: hidden; color: var(--muted); background: var(--fill-2); border: 0; border-radius: var(--r-item); }
+.cover-thumb-btn img { width: 100%; height: 100%; object-fit: cover; }
+.cover-thumb-btn svg { width: 40px; height: 40px; }
+/* Кнопки обложки: те же размеры и акцентная скользящая «таблетка», что у переключателя «список / дерево».
+   Это действия, а не режим, поэтому таблетка видна только под кнопкой с курсором или фокусом. */
+.cover-actions { align-self: center; }
+.pill-group { position: relative; display: flex; gap: 2px; padding: 2px; border-radius: var(--r-btn-wrap); background: var(--fill-1); }
+.pill-group::before { content: ""; position: absolute; top: 2px; bottom: 2px; left: 2px; width: 28px; border-radius: var(--r-btn); background: var(--accent); opacity: 0; translate: var(--pill-x, 0) 0; transition: opacity 160ms ease; }
+.pill-group[data-on]::before { opacity: 1; }
+.pill-group[data-slide]::before { transition: translate 260ms var(--ease-panel), opacity 160ms ease; }
+.cover-action { position: relative; z-index: 1; display: grid; place-items: center; width: 28px; height: 20px; padding: 0; border: 0; border-radius: var(--r-btn); background: transparent; color: var(--muted); transition: color 200ms var(--ease-std), scale 160ms var(--ease-panel); }
+.cover-action:not(:disabled):is(:hover, :focus-visible) { color: var(--on-accent); }
+.cover-action:not(:disabled):active { scale: 0.92; }
+.cover-action:focus-visible { outline: none; }
+.cover-action:disabled { opacity: 0.4; pointer-events: none; }
+.cover-action svg { width: 16px; height: 16px; }
+.tag-grid .form-label .fade-text { white-space: normal; overflow-wrap: anywhere; line-height: 18px; -webkit-mask-image: none; mask-image: none; }
+.editor .track-head.with-toolbar { flex-direction: column; align-items: stretch; gap: 0; padding-block: var(--editor-step) 0; min-width: 0; min-height: 0; }
+/* Toolbar в одну строку при любой ширине: кнопки, которым не хватило места, прячутся в меню «…» (toolbar-actions.tsx). */
+.track-head.with-toolbar .head-actions {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  height: 24px;
+  min-height: 24px;
+  gap: 4px;
+  margin: 0 calc(-1 * var(--fx-pad-x));
+  padding: 0 var(--fx-pad-x);
+}
+.track-head.with-toolbar .head-copy { flex: none; width: 100%; }
+.track-head.with-toolbar .head-actions .icon-btn { width: 24px; height: 24px; }
+.track-head.with-toolbar .head-actions svg { width: 16px; height: 16px; }
+.tool-btn { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; font-size: var(--fs-sm); color: inherit; border-radius: var(--r-btn); }
+.tool-btn:hover:enabled { background: var(--fill-1); }
+.tool-btn.accent { color: var(--on-accent); background: var(--accent); }
+.tool-btn.accent:hover:enabled { background: var(--accent-hover); }
+.tool-btn:disabled { opacity: .45; }
+.editor:has(> .with-toolbar) > .stage { padding-top: var(--st-pad); }
+/* Таблицы «Основное» и «Информация» — впритык, без отступов и скруглений */
+.editor:has(> .with-toolbar) > .stage:has(.info-pane) { padding: 0; }
+.editor .stage .groups:has(.info-pane) { padding: 0; gap: 0; }
+.editor .stage .info-pane { gap: 0; }
+.editor .stage .info-pane .info-scroll { border: 0; border-radius: 0; }
+.editor .stage .info-pane .info-scroll .cmd-edge { border-radius: 0; }
+/* Контент: при прокрутке сверху только мягкая тень, без линии-разделителя 1px (основной блок — карточка без линий). */
+.editor .cmd-edge.top,
+.editor .stage .info-pane .info-scroll .cmd-edge.top { background: linear-gradient(var(--edge-shade), transparent); }
+.editor .stage .info-pane > :not(.info-scroll) { padding-inline: 11px; }
+.toolbar-slot { display: flex; align-items: center; gap: 2px; flex: 1 1 0; min-width: 24px; flex-wrap: nowrap; overflow: clip; overflow-clip-margin: 2px; }
+.track-head.with-toolbar .head-actions > .hint-host { flex: none; }
+.track-head.with-toolbar .head-actions > *, .toolbar-slot > * { flex: none; }
+.track-head.with-toolbar .head-spacer { flex: 0 0 0; }
+.tool-btn { white-space: nowrap; }
+/* Строки таблиц не выезжают за край в узком окне */
+.tag-grid .form-row > * { min-width: 0; }
+/* Плавные переходы состояний кнопок toolbar: наведение, доступность, акцент */
+.track-head.with-toolbar .head-actions button { transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, opacity 180ms ease, filter 180ms ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .track-head.with-toolbar .head-actions button { transition: none; }
+}
+
+/* Пока тянут разделитель панели, курсор остаётся col-resize везде, даже когда сам разделитель скрылся вместе с боковой панелью. */
+html.col-resizing,
+html.col-resizing * {
+  cursor: col-resize !important;
+  user-select: none;
+}
+
+/* Тулбар редактора при сжатии панелями: сначала убираются подписи, в крайнем случае перенос. */
+.editor { min-width: 240px; }
+
+/* Правая панель уступает место редактору. */
+
+/* Слот занимает всё свободное место между историей и правой группой; его ширину и измеряет ToolbarActions. */
+.track-head.with-toolbar .head-actions > .toolbar-slot { flex: 1 1 0; }
+
+@container editor (max-width: 560px) {
+  .head-actions .tool-btn > span { display: none; }
+  .head-actions .tool-btn { padding-inline: 5px; }
+}

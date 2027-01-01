@@ -11,11 +11,11 @@
     "jsx": "react-jsx",
     "isolatedModules": true,
     "resolveJsonModule": true,
-    "types": ["node" ],
+    "types": ["node", "vitest/globals"],
     "paths": {
       "@/*": ["./src/renderer/src/*"],
       "@shared/*": ["./shared/*"]
     }
   },
-  "include": ["src", "electron", "shared", "electron.vite.config.ts", "vitest.config.ts", "playwright.config.ts", "tests"]
+  "include": ["src", "electron", "shared", "tests", "electron.vite.config.ts", "vitest.config.ts"]
 }

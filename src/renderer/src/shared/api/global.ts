@@ -1,8 +1,8 @@
-import type { AppApi } from './window'
+import type { MusicApi } from './window'
 
 declare global {
   interface Window {
-    appApi: AppApi
+    musicTagEditor: MusicApi
   }
 }
 

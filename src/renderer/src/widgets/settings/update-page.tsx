@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { compareVersions, type ReleaseInfo } from '@shared/update'
-import { Hint } from '@/shared/ui/tooltip'
-import { setCheckUpdates, usePrefs } from '@/features/settings'
+import { Hint } from '@/components/ui/tooltip'
+import { setCheckUpdates, usePrefs } from '@/features/settings/prefs'
 import { menuLocaleOf, useI18n } from '@/shared/i18n'
 import { OpenExternalIcon, RefreshIcon } from './settings-icons'
 import { Hl, SettingsGroup, SwitchRow } from './settings-ui'
@@ -38,7 +38,7 @@ export function UpdatePage() {
 
   useEffect(() => {
     alive.current = true
-    void window.appApi?.appVersion().then((version) => {
+    void window.musicTagEditor?.appVersion().then((version) => {
       if (alive.current) setCurrent(version)
     }).catch(() => undefined)
     return () => {
@@ -49,14 +49,14 @@ export function UpdatePage() {
 
   const check = async () => {
     // ref, а не состояние: два быстрых клика приходят до перерисовки, и состояние ещё «не занято»
-    if (!window.appApi || busy.current || coolRef.current) return
+    if (!window.musicTagEditor || busy.current || coolRef.current) return
     busy.current = true
     setChecking(true)
     setFailed(false)
     const started = performance.now()
-    let result: Awaited<ReturnType<typeof window.appApi.checkUpdates>> | null = null
+    let result: Awaited<ReturnType<typeof window.musicTagEditor.checkUpdates>> | null = null
     try {
-      result = await window.appApi.checkUpdates()
+      result = await window.musicTagEditor.checkUpdates()
     } catch {
       result = null
     }
@@ -140,7 +140,7 @@ export function UpdatePage() {
         <div className="st-actions">
           {tone === 'new' && newest ? (
             <Hint label={pack.settingsUpdateReleaseHint} side="top" align="start">
-              <button type="button" className="btn primary" onClick={() => void window.appApi?.openRelease(newest.tag)}>
+              <button type="button" className="btn primary" onClick={() => void window.musicTagEditor?.openRelease(newest.tag)}>
                 <OpenExternalIcon />
                 <span><Hl text={pack.settingsUpdateRelease} /></span>
               </button>
@@ -148,7 +148,7 @@ export function UpdatePage() {
           ) : null}
           {checkButton(tone !== 'new')}
           <Hint label={pack.settingsUpdateOpenHint} side="top" align="start">
-            <button type="button" className="btn" onClick={() => void window.appApi?.openReleases()}>
+            <button type="button" className="btn" onClick={() => void window.musicTagEditor?.openReleases()}>
               <OpenExternalIcon />
               <span><Hl text={pack.settingsUpdateOpen} /></span>
             </button>
@@ -169,7 +169,7 @@ export function UpdatePage() {
                 <span className="st-date">{dateOf(item.publishedAt)}</span>
                 <span className="st-note-cell">{newer ? <span className="st-tag">{pack.settingsUpdateAhead}</span> : note}</span>
                 <Hint label={`${pack.settingsUpdateRelease} ${item.version}`} side="left">
-                  <button type="button" className="icon-btn" aria-label={`${pack.settingsUpdateRelease} ${item.version}`} onClick={() => void window.appApi?.openRelease(item.tag)}>
+                  <button type="button" className="icon-btn" aria-label={`${pack.settingsUpdateRelease} ${item.version}`} onClick={() => void window.musicTagEditor?.openRelease(item.tag)}>
                     <OpenExternalIcon />
                   </button>
                 </Hint>

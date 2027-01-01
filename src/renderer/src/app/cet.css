@@ -142,7 +142,7 @@ body {
 }
 
 .cet-control-close:not(.inactive):hover {
-  background-color: var(--win-close, rgb(64 64 64 / 90%));
+  background-color: var(--win-close, rgb(232 17 35 / 90%));
 }
 
 .cet-control-close:not(.inactive):hover svg {

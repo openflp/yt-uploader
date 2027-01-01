@@ -1,0 +1,8 @@
+/* общий сброс button перебивает цвет варианта, поэтому задаём его здесь */
+.video-save { background: var(--accent); color: var(--on-accent); }
+.playlist-item { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 4px; border-radius: var(--r-item); cursor: grab; }
+.playlist-item:hover { background: var(--fill-1); }
+.playlist-item[data-dragged] { opacity: .5; }
+.playlist-cover { display: grid; flex: none; place-items: center; width: 56px; height: 32px; overflow: hidden; border-radius: var(--r-xs); background: var(--fill-1); }
+.playlist-cover img { display: block; width: 56px; height: 32px; object-fit: cover; }
+label.playlist-item { cursor: pointer; }

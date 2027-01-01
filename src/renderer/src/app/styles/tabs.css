@@ -168,31 +168,41 @@
   color: var(--muted);
 }
 
-/* крестик: у активной всегда, у остальных при наведении и переходе с клавиатуры; место под него сохраняется */
+/* крестик: у активной всегда, у остальных при наведении и переходе с клавиатуры. Пока скрыт, места не занимает: название затухает у самого края */
 .tab .tab-close {
+  width: 0;
+  min-width: 0;
+  margin-right: 0;
+  overflow: hidden;
   opacity: 0;
   transition: opacity var(--dur-1) var(--ease-std);
 }
 
 .tab.active .tab-close,
 .tab:hover .tab-close,
-.tab:has(:focus-visible) .tab-close { opacity: 1; }
+.tab:has(:focus-visible) .tab-close {
+  width: 20px;
+  margin-right: 8px;
+  opacity: 1;
+}
 
 .tab-close:hover {
   background: var(--line);
   color: var(--text);
 }
 
-/* узкая вкладка: крестик только у активной, чтобы осталось место названию */
+/* узкая вкладка: у неактивной крестик только при наведении, чтобы осталось место названию */
 @container (max-width: 90px) {
-  .tab:not(.active) .tab-close { display: none; }
+  .tab:not(.active, :hover) .tab-close { display: none; }
 }
 
 /* совсем узкая: только иконка, у активной ещё крестик */
 @container (max-width: 72px) {
   .tab-name { padding-right: 0; }
   .tab-name .fade-text { display: none; }
-  .tab .tab-close { margin-right: 6px; }
+
+  .tab.active .tab-close,
+  .tab:hover .tab-close { margin-right: 6px; }
 }
 
 /* уже любой открытой вкладки: бывает только во время анимации, крестику здесь нет места */
@@ -208,36 +218,6 @@
 .tab-list.dragging .tab:not(.active)::after { opacity: 0; }
 
 .tab.dragged { z-index: 1; }
-
-/* появление и исчезновение: вкладка растёт из нуля и схлопывается обратно, соседние сдвигаются плавно */
-.tab.entering { animation: tab-in var(--dur-2) var(--ease-std); }
-
-.tab.closing {
-  animation: tab-out var(--dur-2) var(--ease-std) forwards;
-  pointer-events: none;
-}
-
-/* содержимое не вылезает из узкой вкладки, а нижние скругления активной остаются видны */
-.tab.entering,
-.tab.closing { clip-path: inset(0 calc(var(--r-tab) * -1)); }
-
-@keyframes tab-in {
-  from {
-    flex-basis: 0;
-    width: 0;
-    min-width: 0;
-    opacity: 0;
-  }
-}
-
-@keyframes tab-out {
-  to {
-    flex-basis: 0;
-    width: 0;
-    min-width: 0;
-    opacity: 0;
-  }
-}
 
 /* по средней линии заголовка, как остальные кнопки */
 .tab-new {
@@ -283,3 +263,6 @@
   font-weight: var(--fw-regular);
   color: var(--text-2);
 }
+
+/* пункты новой вкладки: кнопки-пилюли по ширине содержимого */
+.home-page .home-item { border-radius: var(--r-pill); }

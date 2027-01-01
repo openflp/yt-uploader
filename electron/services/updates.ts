@@ -1,10 +1,9 @@
 import { net } from 'electron'
 import { RELEASES_API, RELEASES_ATOM, TAGS_API, TAGS_ATOM, feedResponse, isReleaseApiUrl, isReleaseFeedUrl, parseAtomFeed, parseReleaseList, releaseResponse, type ReleaseInfo } from '@shared/update'
 
-const USER_AGENT = 'yt-uploader'
 const HEADERS = {
   Accept: 'application/vnd.github+json',
-  'User-Agent': USER_AGENT
+  'User-Agent': 'MusicTagEditor'
 }
 
 const FAIL = 'Не удалось проверить обновления'
@@ -37,7 +36,7 @@ async function readApi(url: string): Promise<ReleaseInfo[] | null> {
 async function readFeed(url: string): Promise<ReleaseInfo[] | null> {
   if (!isReleaseFeedUrl(url)) return null
   try {
-    const response = await net.fetch(url, { headers: { 'User-Agent': USER_AGENT }, redirect: 'error', signal: AbortSignal.timeout(12000) })
+    const response = await net.fetch(url, { headers: { 'User-Agent': 'MusicTagEditor' }, redirect: 'error', signal: AbortSignal.timeout(12000) })
     const gate = feedResponse(response.status, response.url)
     if (gate === 'empty') return []
     if (gate === 'reject') return null

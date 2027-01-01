@@ -9,7 +9,7 @@ export interface EditHistory {
   at: number
 }
 
-const HISTORY_LIMIT = 200
+export const HISTORY_LIMIT = 200
 
 export function newHistory(value: string): EditHistory {
   return { states: [value], at: 0 }

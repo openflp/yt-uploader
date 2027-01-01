@@ -3,7 +3,7 @@ import { writeFileAtomic } from './atomic-file'
 
 /** Корзины Google по умолчанию: docs/YOUTUBE_API.md. */
 export const LIMITS = { uploads: 100, units: 10_000 }
-export const COST = { list: 1, thumbnail: 50, playlist: 50, captions: 400 }
+export const COST = { list: 1, update: 50, thumbnail: 50, playlist: 50, captions: 400 }
 
 /** Квота сбрасывается в полночь по тихоокеанскому времени. */
 export const pacificDay = (now: number): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(now)

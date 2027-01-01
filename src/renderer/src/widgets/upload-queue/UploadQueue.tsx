@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
+import { Skeleton } from '@/shared/ui/skeleton'
+import { Progress } from '@/shared/ui/progress'
 import { notify } from '@/shared/lib/notify'
 import type { JobAction, JobView, QueueSnapshot } from '@shared/upload'
 
 export function UploadQueue() {
   const { pack } = useI18n()
   const [snapshot, setSnapshot] = useState<QueueSnapshot | null>(null)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     // уведомляем о переходах в done/failed; то, что было таким при запуске, уже показано
@@ -23,7 +26,7 @@ export function UploadQueue() {
       setSnapshot(next)
     }
     const off = window.appApi.onQueue(show)
-    void window.appApi.queueList().then((first) => { if (!seen) show(first) })
+    void window.appApi.queueList().then((first) => { if (!seen) show(first) }, () => { if (alive) setFailed(true) })
     return () => { alive = false; off() }
   }, [])
 
@@ -45,12 +48,13 @@ export function UploadQueue() {
     <section className="flex flex-col gap-3 p-3" aria-label={pack.queueTitle}>
       <h2 className="font-semibold">{pack.queueTitle}</h2>
       {snapshot && <small className="opacity-60">{pack.queueQuota}: {pack.queueUploads} {snapshot.quota.uploads}/{snapshot.quota.uploadsLimit}, {pack.queueUnits} {snapshot.quota.units}/{snapshot.quota.unitsLimit}</small>}
-      {!snapshot?.jobs.length && <p className="opacity-60">{pack.queueEmpty}</p>}
+      {!snapshot && !failed && [0, 1].map((n) => <Skeleton key={n} className="h-20 rounded-lg" />)}
+      {(failed || snapshot) && !snapshot?.jobs.length && <p className="opacity-60">{pack.queueEmpty}</p>}
       {snapshot?.jobs.map((job) => (
         <article key={job.id} className="flex flex-col gap-1.5 rounded-lg border border-input p-2">
           <span className="break-words" title={job.fileName}>{job.title}</span>
           <small className="opacity-60" role="status">{status(job)}</small>
-          {job.state !== 'done' && job.state !== 'cancelled' && <progress className="w-full accent-primary" value={job.progress} max={1} />}
+          {job.state !== 'done' && job.state !== 'cancelled' && <Progress aria-label={job.title} value={job.progress * 100} />}
           {job.videoId && <small className="select-text break-all">https://youtu.be/{job.videoId}</small>}
           <div className="flex gap-2">
             {actions(job).map(([action, label]) => <Button key={action} variant="outline" size="sm" onClick={() => void window.appApi.queueAct(job.id, action)}>{label}</Button>)}

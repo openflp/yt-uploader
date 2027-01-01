@@ -16,9 +16,11 @@
   --fw-regular: 400;
   --fw-medium: 500;
   --fw-semibold: 600;
+  --lh-tight: 1.3;
   --lh-snug: 1.35;
   --lh-normal: 1.45;
   --tracking-caps: 0.08em;
+  --fs-2xs: 10px;
   --fs-xs: 11px;
   --fs-sm: 12px;
   --fs-md: 13px;
@@ -30,53 +32,65 @@
   line-height: 1.35;
 
   /* ── Поверхности (ступени тёмной темы) ── */
-  /* Только нейтральные серые (R = G = B). Цветной лишь danger. */
+  /* Основа: контент #191919 (самый тёмный, карточка .editor) → sidebar и titlebar #1f1f1f → карточки #252525
+     → меню #2b2b2b → hover #353535. */
   /* Базовые ступени заданы числом один раз; всё остальное ссылается на них. Цвет titlebar дублируется вне CSS
      (shared/titlebar.ts, electron/main/titlebar.theme.json) — при смене --panel поменять и там. */
-  --bg: #1f1f1f;            /* контент (основной блок) */
-  --panel: #171717;         /* сайдбар, titlebar, подложка окна вокруг основного блока */
-  --card: #272727;
+  --bg: #191919;            /* контент (основной блок) */
+  --panel: #1f1f1f;         /* сайдбар, titlebar, подложка окна вокруг основного блока */
+  --card: #252525;
   --pop: #2b2b2b;           /* меню, подсказки, тосты, статус */
-  --hover-solid: #343434;   /* hover */
+  --hover-solid: #353535;   /* hover */
   --card-hover: var(--pop); /* наведение на строку внутри карточки */
+  --input: var(--panel);
   --surface: var(--panel);  /* сплошные диалоги */
+  --chrome: var(--panel);   /* titlebar */
 
   /* Серые для рамок и элементов управления: четыре ступени вместо десятка близких оттенков. */
-  --gray-1: #343434;        /* тихая линия, дорожка ползунка */
-  --gray-2: #393939;        /* заливка кнопок и полей на карточке */
-  --gray-3: #424242;        /* наведение, рамка поля, выбранная вкладка */
+  --gray-1: #303030;        /* тихая линия, дорожка ползунка */
+  --gray-2: #363636;        /* заливка кнопок и полей на карточке */
+  --gray-3: #3d3d3d;        /* наведение, рамка поля, выбранная вкладка */
+  --gray-4: #4a4a4a;        /* сильная рамка, рамка кнопки, нажатый ползунок */
 
   /* Окно настроек */
   --settings-nav-bg: var(--panel);        /* окно настроек: боковая панель и подложка (как sidebar основного окна) */
   --settings-content-bg: var(--bg);       /* окно настроек: карточка содержимого (как основной блок) */
   --settings-nav-sep: var(--gray-1);      /* окно настроек: разделитель групп в списке разделов */
-  --settings-search-bg: var(--settings-field-bg);      /* окно настроек: поле поиска */
+  --settings-search-bg: var(--card);      /* окно настроек: поле поиска */
   --settings-nav-active: var(--gray-3);   /* окно настроек: выбранная вкладка */
-  /* окно настроек: элементы управления на карточках (карточка #171717) */
-  --settings-field-bg: #2d2d2d;     /* поля ввода и «клавиша» сочетания: заметно светлее карточки */
-  --settings-field-hover: #343434;
+  --settings-nav-pad: 18px;         /* окно настроек: боковые отступы поиска и вкладок */
+  --settings-sep-gap: 31px;         /* окно настроек: боковые отступы разделителя групп вкладок */
+  /* окно настроек: элементы управления на карточках (карточка #252525) */
+  --settings-btn-bg: var(--gray-2);       /* кнопки: светлее карточки */
+  --settings-btn-hover: var(--gray-3);
+  --settings-btn-line: var(--gray-4);
+  --settings-field-bg: var(--gray-2);     /* поля ввода и «клавиша» сочетания: заметно светлее карточки */
+  --settings-field-hover: var(--gray-3);
+  --settings-field-line: var(--gray-3);
+  --settings-field-line-hover: var(--gray-4);
   --track: var(--gray-1);
 
   /* ── Текст ── */
   --white: #fff;      /* светлые глифы на тёмных подложках (обложка, плеер) и кнопки окна */
-  --text: #ededed;
-  --text-2: rgb(237 237 237 / 0.81);
-  --muted: rgb(237 237 237 / 0.70);   /* ступени текста: 0.81 → 0.70 → 0.62, чтобы --muted и --faint различались */
-  --faint: rgb(237 237 237 / 0.62);
+  --text: #f5f5f7;
+  --text-2: rgb(235 235 245 / 0.81);
+  --muted: rgb(235 235 245 / 0.70);   /* ступени текста: 0.81 → 0.70 → 0.62, чтобы --muted и --faint различались */
+  --faint: rgb(235 235 245 / 0.62);
 
   /* ── Границы ──
      --border-1: карточки, поля, панели; --border-2: меню, диалоги.
-     Разделители внутри карточек рисует --line. */
-  --switch-on: #30a46c;
-  --ring-line: #3d3d3d;
-  --ring-active: #525252;
-  --ring-halo: #333;
-  --line: var(--ring-line);
+     --line: только разделители внутри карточек. */
+  --line: rgb(255 255 255 / 0.08);     /* тихая полупрозрачная линия; --hairline совпадает с ней */
   /* Направляющая дерева, ведущая к выбранному файлу. */
-  --hairline-strong: #3d3d3d;
-  --field-line: var(--ring-line);
-  --border: var(--ring-line);
-  --border-2: var(--ring-line);
+  --line-active: rgb(255 255 255 / 0.34);
+  --hairline: var(--line);
+  --hairline-strong: rgb(255 255 255 / 0.16);
+  --field-line: var(--hairline-strong);
+  --input-line: var(--gray-1);
+  --border: var(--gray-1);
+  --border-strong: var(--gray-4);
+  --border-1: var(--hairline);
+  --border-2: var(--hairline-strong);
 
   /* ── Полупрозрачные заливки: наведение, нажатие, выбранный нейтральный элемент ── */
   --fill-1: rgb(255 255 255 / 0.05);
@@ -84,16 +98,21 @@
   --fill-3: rgb(255 255 255 / 0.13);
 
   /* ── Акцентный цвет ── */
-  /* Акцент нейтральный: светлый в тёмной теме, тёмный в светлой; контраст с --on-accent ≥ 4.5:1. */
-  --accent: #e5e5e5;
-  --accent-hover: #f5f5f5;   /* светлее --accent; контраст с --on-accent ≥ 4.5:1 */
-  --accent-rgb: 229 229 229;
-  --on-accent: #171717;
-  --on-accent-2: rgb(23 23 23 / 0.85);   /* вторичный текст на выбранном фоне */
-  --on-accent-fill: rgb(0 0 0 / 0.1);   /* плитки и kbd на выбранном фоне */
-  --link: #e5e5e5;
-  --link-rgb: 229 229 229;
-  --focus: #333;
+  /* Акцент — голубой, оттенок 210°. Это второй цвет расщеплённой комплементарной схемы:
+     danger 0° и ok 152° (≈150°) уже заданы, 210° замыкает тройку. Яркость и насыщенность подобраны под пастельные статусы.
+     --accent — выбранный элемент (строка, вкладка, кнопка, переключатель); контраст с --on-accent ≥ 4.5:1.
+     Меню и списки подсвечивают пункт через --hover-solid. */
+  --accent: #1a66b3;
+  --accent-hover: #2072c4;   /* светлее --accent; контраст с --on-accent ≥ 4.5:1 */
+  --accent-rgb: 26 102 179;
+  --on-accent: #f5f5f7;
+  --on-accent-2: rgb(245 245 247 / 0.9);   /* вторичный текст на выбранном фоне */
+  --on-accent-fill: rgb(255 255 255 / 0.12);   /* плитки и kbd на выбранном фоне */
+  --on-accent-line: rgb(255 255 255 / 0.24);   /* рамки на выбранном фоне */
+  --link: #62adf8;
+  --link-hover: #93c7fb;
+  --link-rgb: 98 173 248;
+  --focus: rgb(98 173 248 / 0.35);
   /* Фокус: для полей — кольцо и рамка --link; для остальных элементов — внешний outline (offset);
      внутри контейнеров с обрезкой — внутренний (offset-in) или inset-кольцо. */
   --focus-ring: 0 0 0 3px var(--focus);
@@ -106,10 +125,15 @@
   /* ── Статусные цвета ── */
   --danger: #fb8181;
   /* Заливка опасных кнопок: одна для обеих тем, контраст с --on-danger ≥ 4.5:1. */
+  --danger-solid: #c22b33;
+  --danger-solid-hover: #cf333c;
+  --on-danger: #fff;
+  --danger-bg-soft: rgb(251 129 129 / 0.06);
   --danger-bg: rgb(251 129 129 / 0.12);
   --danger-bg-strong: rgb(251 129 129 / 0.22);
-  --ok: #d4d4d4;
-  --ok-bg: rgb(212 212 212 / 0.12);
+  --danger-line: rgb(251 129 129 / 0.45);
+  --ok: #2ac97f;
+  --ok-bg: rgb(42 201 127 / 0.12);
   --win-close: rgb(232 17 35 / 0.9);   /* кнопка закрытия окна при наведении */
 
   /* ── Стекло: только палитра command ──
@@ -124,12 +148,15 @@
   --mix-ink: #fff;                    /* чем подмешивать тихие разделители к поверхности */
   --dialog-shade: rgb(0 0 0 / 0.5);
   --knob-shadow: none;
+  --drop-bg: var(--bg);   /* оверлей перетаскивания */
   /* Поверхность под разделителями и кромками прокрутки; переопределяется во всплывающих контейнерах. */
   --edge-surface: var(--panel);
 
   /* ── Имена, которые компоненты shadcn/ui читают напрямую через var(…) ── */
   --foreground: var(--text);
   --secondary: var(--hover-solid);
+  --popover: var(--pop);
+  --popover-foreground: var(--text);
   --radius: var(--r-ctl);
 
   /* ── Прокрутка ── */
@@ -148,14 +175,17 @@
   --sb-grow: var(--dur-2) var(--ease);              /* расширение */
   --sb-fade-in: 160ms var(--ease-std);
   --sb-fade-out: 720ms var(--ease-std);
+  --thumb-active: var(--gray-4);
   /* Тень у верхнего и нижнего края прокрутки — одна на всё приложение (sidebar, контент, настройки, меню, диалоги). */
   --edge-shade: rgb(0 0 0 / 0.35);
   --edge-shade-h: 18px;                              /* высота этой тени сверху и снизу */
+  --edge-shade-soft: var(--edge-shade);
 
   /* ── Скругления ──
      Правило: радиус внутри контейнера равен внешнему радиусу за вычетом отступа. */
   --r-xs: 6px;      /* kbd, бейджи, теги, счётчики */
   --r-ctl: 10px;    /* все кнопки и поля ввода */
+  --r-sm: var(--r-btn-sm); /* обложки и мелкие элементы в строках */
   --r-item: 12px;   /* пункты меню и списков, строки */
   --r-card: 16px;   /* карточки, меню, поповеры, тосты */
   --editor-gap: 4px;   /* отступ sidebar и основного блока от краёв окна и друг от друга */
@@ -165,44 +195,73 @@
   /* алиасы прежних имён */
   /* Одно скругление у всех кнопок. --r-btn-wrap: подложка группы кнопок (радиус кнопки + её отступ). */
   --r-btn: var(--r-ctl);
-  --r-tab: 12px;    /* верхние углы вкладок */
-  --icon-btn: 25px;   /* один размер всех кнопок-иконок: заголовок, строка состояния, окна */
   --r-btn-sm: 8px;   /* кнопки ниже 26px: с 10px они выглядят пилюлей */
+  --r-btn-wrap: calc(var(--r-btn) + 2px);
 
   /* ── Отступы (сетка 4px) ── */
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
 
   /* ── Высоты ── */
+  --h-sm: 24px;
   --h-ctl: 28px;
+  --h-item: 30px;
   --h-menu-item: 30px;   /* пункт menubar, dropdown, context, select, combobox */
+  --h-row: 44px;
 
   /* ── Тени ── */
   --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.35);
+  --shadow-float: 0 10px 28px rgb(0 0 0 / 0.22);   /* плеер */
   --shadow-lift: 0 12px 32px rgb(0 0 0 / 0.5);     /* приподнятые панели */
   --scrim: rgb(0 0 0 / 0.35);                      /* подложка диалога */
   --scrim-soft: rgb(0 0 0 / 0.25);                 /* подложка под command и настройками */
+  --spinner-track: rgb(255 255 255 / 0.18);
   --shadow-dialog: 0 8px 20px rgb(0 0 0 / 0.55), 0 24px 64px rgb(0 0 0 / 0.62);
   /* Обложка: тень, затемнение снизу, вуаль и тёмные стеклянные кнопки поверх изображения */
+  --shadow-cover: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.4);
+  --cover-shade: linear-gradient(to top, rgb(0 0 0 / 0.62), rgb(0 0 0 / 0.05) 52%);
+  --cover-veil: rgb(25 25 25 / 0.42);
+  --cover-btn: rgb(25 25 25 / 0.82);       /* кнопки поверх обложки */
+  --cover-btn-hot: rgb(48 48 48 / 0.94);
   --glyph-bg: rgb(0 0 0 / 0.28);        /* подложка миниатюр в command */
+  --grip: rgb(255 255 255 / 0.2);       /* ручка разделителя панелей */
+  --shadow-crash: 0 24px 64px rgb(0 0 0 / 0.45);    /* карточка экрана ошибки */
+  --shadow-row-lift: 0 6px 18px rgb(0 0 0 / 0.4);   /* поднятая строка списка языков */
+  --danger-strike: rgb(251 129 129 / 0.55);
 
   /* ── Анимация ── */
   --dur-1: 120ms;
   --dur-2: 180ms;
+  --dur-3: 260ms;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-std: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-panel: cubic-bezier(0.2, 0.8, 0.2, 1);   /* раскрытие панелей, плеер, сетки */
 
-  /* Эффект нажатия (см. блок «ЭФФЕКТ НАЖАТИЯ» в styles/platform-press.css) */
+  /* Эффект нажатия (см. блок «ЭФФЕКТ НАЖАТИЯ» в styles/18-platform-press.css) */
+  --press-scale: 0.94;
+  --press-scale-wide: 0.985;
+  --press-shift: 1px;
+  --press-icon: 0.78;        /* сжатие иконки внутри кнопок-якорей */
+  --press-glyph: 0.88;       /* иконка рядом с текстом: слабее, чтобы буква не прыгала */
   --fill-flash: rgb(255 255 255 / 0.24); /* вспышка фона при открытии меню */
+  --press-dur: 0.3s;
+  --press-delay: 0.1s;
   /* Без вылета за конечное значение: пружина растягивала текст крупнее обычного. */
+  --press-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   /* ── Слои (по возрастанию) ── */
   --z-sticky: 10;
+  --z-sticky-edge: 7;          /* тень под закреплёнными папками: выше слотов */
+  --z-player: 30;
+  --z-layer: 50;
   --z-crash: 80;              /* экран ошибки поверх интерфейса */
   --z-menu-inline: 40;        /* встроенное меню .menu внутри панелей */
   --z-titlebar: 100000;       /* ниже оверлея перетаскивания и диалогов */
+  --z-overlay: 2147483000;    /* перетаскивание файлов (drag & drop): всегда выше любых слоёв, включая подсказки */
   --z-dialog: 100020;         /* подложка диалога */
   --z-dialog-content: 100021;
   --z-toast: 100025;
@@ -212,12 +271,12 @@
 
   /* ── Раскладка ── */
   --sbw: 300px;
-  /* Открытие и закрытие боковой панели: одна длительность и одна кривая у всего, что меняет ширину
-     (панель, разделитель, зазор, вкладки), иначе края расходятся во время движения. */
-  --sb-dur: 300ms;
-  --sb-ease: cubic-bezier(0.32, 0.72, 0, 1);
-  --titlebar-h: 41px;      /* высота заголовка окна; то же значение в shared/titlebar.ts для main-процесса */
   /* Превью записи (виртуальный список): высоты считает save-layout.ts из этих значений. */
+  --save-row-h: 24px;      /* заголовок файла и каждая строка изменения */
+  --save-file-pad: 12px;   /* отступ файла сверху и снизу */
+  --save-file-gap: 4px;    /* между заголовком и строками */
+  --player-h: 54px;           /* высота полосы плеера; тост поднимается на неё, пока плеер виден */
+  --settings-gap: 10px;
 }
 
 /* Режим «уменьшить прозрачность»: command становится сплошным */
@@ -236,57 +295,62 @@
 :root[data-theme='light'] {
   color-scheme: light;
 
-  --bg: #f3f3f3;
-  --panel: #e8e8e8;
-  --card: #fff;
-  --settings-field-bg: #ececec;
-  --settings-field-hover: #ddd;
+  --bg: #fff;
+  --panel: #eef0f5;
+  --card: #f6f7fa;
   --settings-search-bg: var(--settings-field-bg); /* в светлой теме поиск того же цвета, что остальные поля настроек */
   --pop: #fff;
-  --hover-solid: #ddd;
-  --card-hover: #ececec;    /* темнее карточки: белый --pop здесь выглядел бы засветом */
-  --gray-1: #d9d9d9;
-  --gray-2: #ececec;
-  --gray-3: #d0d0d0;
-  --text: #1f1f1f;
-  --text-2: rgb(25 25 25 / 0.84);
-  --muted: rgb(25 25 25 / 0.72);
-  --faint: rgb(25 25 25 / 0.64);
-  --ring-line: #dcdcdc;
-  --ring-active: #c4c4c4;
-  --ring-halo: #e8e8e8;
-  --line: #dcdcdc;
-  --hairline-strong: #dcdcdc;
-  --fill-1: rgb(30 30 30 / 0.045);
-  --fill-2: rgb(30 30 30 / 0.08);
-  --fill-3: rgb(30 30 30 / 0.12);
-  --accent: #1f1f1f;
-  --accent-rgb: 31 31 31;
-  --accent-hover: #3d3d3d;
+  --hover-solid: #e8ebf2;
+  --card-hover: #eef0f5;    /* темнее карточки: белый --pop здесь выглядел бы засветом */
+  --gray-1: #e2e5ec;
+  --gray-2: #e9ebf1;
+  --gray-3: #dde0e9;
+  --gray-4: #c3c8d5;
+  --text: #191c24;
+  --text-2: rgb(20 25 40 / 0.84);
+  --muted: rgb(20 25 40 / 0.72);
+  --faint: rgb(20 25 40 / 0.64);
+  --line: rgb(20 30 60 / 0.09);
+  --line-active: rgb(20 30 60 / 0.38);
+  --hairline-strong: rgb(20 30 60 / 0.16);
+  --fill-1: rgb(20 30 60 / 0.045);
+  --fill-2: rgb(20 30 60 / 0.08);
+  --fill-3: rgb(20 30 60 / 0.12);
+  --accent: #1a66b3;
+  --accent-hover: #155a9f;
   --on-accent: #fff;
-  --on-accent-2: rgb(255 255 255 / 0.9);
-  --on-accent-fill: rgb(255 255 255 / 0.14);
-  --link: #1f1f1f;
-  --link-rgb: 31 31 31;
-  --focus: #e8e8e8;
+  --on-accent-2: rgb(255 255 255 / 0.92);
+  --link: #1462ae;
+  --link-hover: #0d4a86;
+  --link-rgb: 20 98 174;
+  --focus: rgb(20 98 174 / 0.28);
   --danger: #c22b33;
+  --danger-bg-soft: rgb(194 43 51 / 0.05);
   --danger-bg: rgb(194 43 51 / 0.1);
   --danger-bg-strong: rgb(194 43 51 / 0.18);
-  --ok: #404040;
-  --ok-bg: rgb(64 64 64 / 0.1);
-  --thumb-bg: rgb(30 30 30 / 0.2);
-  --thumb-bg-hot: rgb(30 30 30 / 0.34);
-  --edge-shade: rgb(40 40 40 / 0.1);
-  --shadow-pop: 0 2px 6px rgb(40 40 40 / 0.08), 0 10px 28px rgb(40 40 40 / 0.16);
-  --shadow-lift: 0 12px 32px rgb(40 40 40 / 0.18);
-  --shadow-dialog: 0 6px 16px rgb(40 40 40 / 0.14), 0 24px 64px rgb(40 40 40 / 0.24);
-  --scrim: rgb(32 32 32 / 0.22);
-  --scrim-soft: rgb(32 32 32 / 0.16);
-  --dialog-shade: rgb(32 32 32 / 0.28);
-  --glyph-bg: rgb(30 30 30 / 0.08);
-  --fill-flash: rgb(30 30 30 / 0.14);
+  --danger-line: rgb(194 43 51 / 0.45);
+  --danger-strike: rgb(194 43 51 / 0.55);
+  --ok: #0c7a48;
+  --ok-bg: rgb(12 122 72 / 0.1);
+  --thumb-bg: rgb(20 30 60 / 0.2);
+  --thumb-bg-hot: rgb(20 30 60 / 0.34);
+  --edge-shade: rgb(30 40 70 / 0.1);
+  --shadow-pop: 0 2px 6px rgb(30 40 70 / 0.08), 0 10px 28px rgb(30 40 70 / 0.16);
+  --shadow-float: 0 8px 24px rgb(30 40 70 / 0.12);
+  --shadow-lift: 0 12px 32px rgb(30 40 70 / 0.18);
+  --shadow-dialog: 0 6px 16px rgb(30 40 70 / 0.14), 0 24px 64px rgb(30 40 70 / 0.24);
+  --shadow-cover: 0 1px 2px rgb(30 40 70 / 0.14), 0 8px 24px rgb(30 40 70 / 0.16);
+  --shadow-crash: 0 24px 64px rgb(30 40 70 / 0.2);
+  --shadow-row-lift: 0 6px 18px rgb(30 40 70 / 0.16);
+  --scrim: rgb(25 32 56 / 0.22);
+  --scrim-soft: rgb(25 32 56 / 0.16);
+  --dialog-shade: rgb(25 32 56 / 0.28);
+  --spinner-track: rgb(20 30 60 / 0.16);
+  --glyph-bg: rgb(20 30 60 / 0.08);
+  --grip: rgb(20 30 60 / 0.22);
+  --fill-flash: rgb(20 30 60 / 0.14);
   --mix-ink: #000;
-  --knob-shadow: 0 1px 3px rgb(30 30 30 / 0.4);
+  --knob-shadow: 0 1px 3px rgb(20 30 60 / 0.4);
 }
 
 /* Классы rounded-* в компонентах shadcn берут ту же шкалу. */

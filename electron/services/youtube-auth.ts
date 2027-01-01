@@ -3,13 +3,14 @@ import { createServer } from 'node:http'
 import type { Account } from '@shared/types'
 import { authPage, type AuthPageText } from './auth-page'
 import type { createSecretStore } from './secrets'
+import { fetchImage } from './remote-image'
 
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth'
 const TOKEN_URL = 'https://oauth2.googleapis.com/token'
 const REVOKE_URL = 'https://oauth2.googleapis.com/revoke'
 const CHANNELS_URL = 'https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true'
 // force-ssl нужен для субтитров
-const SCOPE = 'https://www.googleapis.com/auth/youtube https://www.googleapis.com/auth/youtube.force-ssl'
+const SCOPE = 'openid email https://www.googleapis.com/auth/youtube https://www.googleapis.com/auth/youtube.force-ssl'
 const TIMEOUT_MS = 5 * 60_000
 
 interface Client { clientId: string; clientSecret: string }
@@ -60,9 +61,21 @@ async function loopback(state: string, page: (ok: boolean) => string) {
   return { redirectUri: `http://127.0.0.1:${address.port}`, code: result, cancel, close: () => void server.close() }
 }
 
+/** email из id_token; он пришёл напрямую от Google по TLS, поэтому подпись не проверяется. */
+function emailOf(idToken?: string): string {
+  try {
+    const { email } = JSON.parse(Buffer.from(idToken!.split('.')[1]!, 'base64url').toString()) as { email?: unknown }
+    return typeof email === 'string' ? email : ''
+  } catch {
+    return ''
+  }
+}
+
 export function createYouTubeAuth({ secrets, openExternal, fetch: request = fetch, pageText = () => ({ title: 'YT Uploader', text: '' }) }: Deps) {
   let busy = false
+  /** Задан, только пока вход ждёт ответа из браузера: такое ожидание можно прервать. */
   let abort: (() => void) | undefined
+  let settled: Promise<void> = Promise.resolve()
 
   const read = async <T>(key: string): Promise<T | null> => {
     const raw = await secrets.get(key)
@@ -87,28 +100,11 @@ export function createYouTubeAuth({ secrets, openExternal, fetch: request = fetc
       method: 'POST',
       body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, ...params })
     })
-    const data = (await response.json()) as { access_token?: string; refresh_token?: string; error?: string }
+    const data = (await response.json()) as { access_token?: string; refresh_token?: string; id_token?: string; error?: string }
     // invalid_grant: токен отозван или истёк (в режиме Testing живёт 7 дней)
     if (data.error === 'invalid_grant') throw new Error('auth/reauth')
     if (!response.ok || !data.access_token) throw new Error('auth/token')
-    return { access: data.access_token, refresh: data.refresh_token }
-  }
-
-  /** Фото канала скачивает main и отдаёт как data: URL, чтобы не открывать renderer доступ в сеть. */
-  const picture = async (url?: string): Promise<string | undefined> => {
-    try {
-      if (!url) return
-      const { protocol, hostname } = new URL(url)
-      if (protocol !== 'https:' || !/(^|\.)(ggpht|googleusercontent|ytimg)\.com$/.test(hostname)) return
-      const response = await request(url)
-      const type = response.headers.get('content-type') ?? ''
-      if (!response.ok || !/^image\/(jpe?g|png|webp|gif)\b/.test(type)) return
-      const data = Buffer.from(await response.arrayBuffer())
-      if (data.length > 500_000) return
-      return `data:${type.split(';')[0]};base64,${data.toString('base64')}`
-    } catch {
-      return // без фото вход всё равно состоялся
-    }
+    return { access: data.access_token, refresh: data.refresh_token, idToken: data.id_token }
   }
 
   return {
@@ -128,16 +124,30 @@ export function createYouTubeAuth({ secrets, openExternal, fetch: request = fetc
         if (value !== null) await secrets.set(key, value)
       }
     },
-    async importClient(text: string): Promise<void> {
+    /** Пустая строка: клиент ещё не импортирован. client id не секрет, secret наружу не отдаётся. */
+    clientId: async (): Promise<string> => (await read<Client>('client'))?.clientId ?? '',
+    /** beforeReplace отключает аккаунты старого клиента; без него смена при аккаунтах запрещена. */
+    async importClient(text: string, beforeReplace?: (ids: string[]) => Promise<void>): Promise<void> {
       const next = parseClientJson(text)
       const current = await read<Client>('client')
+      const ids = (await stored()).map((a) => a.id)
       // токены привязаны к клиенту: со сменой клиента старые аккаунты перестали бы работать
-      if (current && current.clientId !== next.clientId && (await stored()).length) throw new Error('auth/has-accounts')
+      if (current && current.clientId !== next.clientId && ids.length) {
+        if (!beforeReplace) throw new Error('auth/has-accounts')
+        await beforeReplace(ids)
+      }
       await secrets.set('client', JSON.stringify(next))
     },
     async signIn(): Promise<Account> {
-      if (busy) throw new Error('auth/busy')
+      // вкладку браузера могли закрыть: новый вход заменяет ожидающий, а не упирается в него на 5 минут
+      while (busy) {
+        if (!abort) throw new Error('auth/busy')
+        abort()
+        await settled
+      }
       busy = true
+      let finish = () => {}
+      settled = new Promise((done) => { finish = done })
       let server: Awaited<ReturnType<typeof loopback>> | undefined
       try {
         const { clientId } = await client()
@@ -151,14 +161,17 @@ export function createYouTubeAuth({ secrets, openExternal, fetch: request = fetc
         })
         abort = server.cancel
         await openExternal(`${AUTH_URL}?${query}`)
-        const tokens = await token({ grant_type: 'authorization_code', code: await server.code, code_verifier: verifier, redirect_uri: server.redirectUri })
+        const code = await server.code
+        abort = undefined
+        const tokens = await token({ grant_type: 'authorization_code', code, code_verifier: verifier, redirect_uri: server.redirectUri })
         if (!tokens.refresh) throw new Error('auth/token')
         const response = await request(CHANNELS_URL, { headers: { authorization: `Bearer ${tokens.access}` } })
         const data = (await response.json()) as { items?: { id: string; snippet: { title: string; thumbnails?: { default?: { url?: string } } } }[]; error?: { errors?: { reason?: string }[] } }
         const channel = data.items?.[0]
         if (!response.ok || !channel) throw new Error(`auth/no-channel ${data.error?.errors?.[0]?.reason ?? response.status}`)
-        const avatar = await picture(channel.snippet.thumbnails?.default?.url)
-        const account: Account = { id: channel.id, title: channel.snippet.title, ...(avatar && { avatar }) }
+        const avatar = await fetchImage(channel.snippet.thumbnails?.default?.url, request)
+        const email = emailOf(tokens.idToken)
+        const account: Account = { id: channel.id, title: channel.snippet.title, ...(avatar && { avatar }), ...(email && { email }) }
         await secrets.set(`token_${account.id}`, JSON.stringify(tokens.refresh))
         await secrets.set('accounts', JSON.stringify([...(await stored()).filter((a) => a.id !== account.id), account]))
         return account
@@ -166,6 +179,7 @@ export function createYouTubeAuth({ secrets, openExternal, fetch: request = fetc
         abort = undefined
         server?.close()
         busy = false
+        finish()
       }
     },
     /** Только для main: в renderer токен не отдаётся. */

@@ -1,0 +1,341 @@
+/* ════════════════════════════════════════════════════════════════
+   ПЕРЕТАСКИВАНИЕ ФАЙЛОВ (DRAG & DROP)
+   Оверлей сплошной (--drop-bg, без размытия фона и без рамки)
+   и занимает всё окно, включая заголовок.
+   Содержимое повторяет пустое состояние command: плитка-иконка, заголовок и подсказка.
+   Появление и скрытие плавные: вместо display используются opacity и visibility.
+   ════════════════════════════════════════════════════════════════ */
+
+.drag-overlay {
+  position: fixed;
+  /* Самый верхний слой приложения: выше диалогов, тостов, меню и подсказок. */
+  z-index: var(--z-overlay, 2147483000);
+  isolation: isolate;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 140ms ease, visibility 0s linear 140ms;
+}
+
+/* Подложка на псевдоэлементе: у самого оверлея нет filter и backdrop-filter.
+   Иначе Chromium не отдаёт FileList, если отпустить файлы над «Недавними папками» или над кнопкой. */
+.drag-overlay::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background: var(--drop-bg);
+  pointer-events: none;
+}
+
+.drag-overlay.on {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 180ms ease, visibility 0s;
+}
+
+/* Приёмник сброса: пустой слой без filter, кнопок и картинок.
+   Событие всплывает до document, а FileList не теряется на строках «Недавних папок». */
+.drag-catch {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-overlay, 2147483000) + 1);
+  background: transparent;
+  pointer-events: none;
+}
+
+.drag-catch.on {
+  pointer-events: auto;
+  -webkit-app-region: no-drag;
+}
+
+.drag-card {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  max-width: 360px;
+  padding: 16px;
+  /* Без масштабирования при появлении: значок и подписи стоят на месте, меняется только прозрачность оверлея. */
+  pointer-events: none;
+}
+
+/* Две зоны для текстового файла. Делят окно ровно пополам: выбор поля считается по половине высоты окна. */
+.drag-overlay.split {
+  grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1fr);
+  place-content: stretch;
+  justify-items: stretch;
+  gap: 0;
+}
+
+.drag-zone {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  min-height: 0;
+}
+
+/* Рамка зоны — на псевдоэлементе с отступом: сама зона остаётся ровно в половину окна. */
+.drag-zone::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 2px dashed var(--hairline-strong);
+  border-radius: var(--r-panel);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.drag-zone:first-child::before { bottom: 6px; }
+.drag-zone:last-child::before { top: 6px; }
+
+.drag-zone.active::before {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.drag-zone > .drag-card > svg { transition: background-color 140ms ease, color 140ms ease; }
+.drag-zone:not(.active) > .drag-card > svg { background: var(--fill-1); color: var(--faint); }
+
+/* Плитка-иконка: оформление совпадает с выбранной строкой command (акцентный фон, тёмный глиф). */
+
+.drag-card > svg {
+  width: 56px;
+  height: 56px;
+  padding: 16px;
+  margin-bottom: 8px;
+  border-radius: var(--r-card);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.drag-overlay strong {
+  color: var(--text);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+}
+
+.drag-overlay span {
+  color: var(--faint);
+  font-size: var(--fs-md);
+}
+
+/* ── Экран записи: тот же оверлей, но с кнопками, поэтому принимает клики. ── */
+.drag-overlay.write-overlay.on {
+  pointer-events: auto;
+}
+
+/* Заголовок окна остаётся свободным: за него окно можно перетаскивать во время записи. */
+.drag-overlay.write-overlay {
+  top: 34px;
+  -webkit-app-region: no-drag;
+}
+
+.write-overlay .drag-card {
+  width: min(360px, calc(100vw - 32px));
+  pointer-events: auto;
+}
+
+.write-progress {
+  width: 100%;
+  height: 6px;
+  margin: 10px 0 8px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--fill-3);
+}
+
+.write-progress > div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  /* ширина, а не scaleX: масштаб сплющил бы скругление конца */
+  transition: width 200ms var(--ease-std);
+}
+
+.write-failures {
+  width: 100%;
+  margin-bottom: 8px;
+  text-align: left;
+  color: var(--text);
+  font-size: var(--fs-md);
+}
+
+.write-failures ul {
+  max-height: 30vh;
+  margin: 4px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.write-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.track-head {
+  min-height: 56px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  background: transparent;
+}
+
+.head-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.head-title-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.head-title-row .menu-anchor { flex: none; }
+
+.head-dirty {
+  display: grid;
+  flex: none;
+  grid-template-columns: 0fr;
+  transition: grid-template-columns 260ms ease 220ms;
+}
+
+.head-dirty.on {
+  grid-template-columns: 1fr;
+  transition: grid-template-columns 220ms ease;
+}
+
+.head-dirty > span {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  filter: blur(5px);
+  transition: opacity 240ms ease, filter 280ms ease;
+}
+
+.head-dirty.on > span {
+  opacity: 1;
+  filter: blur(0);
+  transition: opacity 260ms ease 40ms, filter 260ms ease 40ms;
+}
+
+.head-dirty .dirty { margin: 0 8px 0 0; }
+
+.head-title {
+  min-width: 0;
+  flex: 0 1 auto;
+  width: auto;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+}
+
+.head-meta {
+  min-width: 0;
+  max-width: 100%;
+  font-size: var(--fs-xs);
+  line-height: var(--lh-snug);
+  color: var(--muted);
+  /* Одна строка без переноса; переполнение скрывается тенью (см. блок «ТЕНЬ ПО КРАЮ» в конце файла). */
+  white-space: nowrap;
+  overflow: auto hidden;
+}
+
+.head-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: none; flex-wrap: nowrap; }
+
+.head-actions .btn {
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  font-size: var(--fs-sm);
+
+  --btn-pad: 10px;
+  --btn-pad-icon: 8px;
+  padding-inline: var(--btn-pad);
+}
+
+.btn:disabled,
+.btn[aria-disabled="true"],
+.mask-token:disabled { opacity: 0.45; cursor: default; }
+
+/* aria-disabled вместо disabled: у недоступной кнопки остаётся подсказка (отключённый button не получает указатель). */
+.btn:disabled:hover,
+.btn[aria-disabled="true"]:hover { background: var(--card); }
+
+.btn.primary:disabled:hover,
+.btn.primary[aria-disabled="true"]:hover { background: var(--accent); color: var(--on-accent); }
+
+.icon-check {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+
+.icon-check:hover { background: var(--line); }
+
+/* ── Боковая панель: файла нет на диске и переименование в строке. ── */
+.track-row.missing :is(.track-title, .track-sub) { text-decoration: line-through; opacity: 0.55; }
+.rename-input {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 6px;
+  border: 1px solid var(--accent);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  user-select: text;
+}
+.menu-key { margin-left: auto; padding-left: 16px; color: var(--faint); }
+
+/* ── Ошибки записи в toast. ── */
+.write-errors { flex: 1; min-width: 0; user-select: text; }
+.write-errors-row { display: flex; align-items: center; gap: 2px; min-height: 28px; }
+.write-errors-row > svg { flex: none; margin-right: 6px; color: var(--danger); }
+.write-errors-row > b { flex: 1; min-width: 0; margin-right: 6px; font-weight: var(--fw-medium); }
+.write-errors-row > .icon-btn { flex: none; width: 28px; height: 28px; }
+/* Крестик стоит в строке заголовка, рядом с «копировать» и шевроном, и при разворачивании поднимается вместе с ней. */
+[data-slot="toast-content"]:has(> .write-errors) { gap: 2px; }
+[data-slot="toast-content"]:has(> .write-errors) > .toast-tools { align-self: flex-start; }
+.write-errors-toggle[aria-expanded='true'] > svg { transform: rotate(180deg); }
+/* Список заходит под колонку крестика: «Сохранить копию» встаёт у правого края, по центру своей строки. */
+.write-errors ul { max-height: 40vh; margin: 8px -30px 0 0; padding: 0; overflow-y: auto; list-style: none; }
+.write-errors li > .btn { flex: none; }
+.write-errors li { display: flex; align-items: center; gap: 8px; padding: 4px 0; white-space: normal; overflow-wrap: anywhere; }
+.write-errors li > span { flex: 1; min-width: 0; }
+
+/* Поле имени в строке: одна рамка, без перетаскивания строки и без кнопок папки поверх текста. */
+.rename-input { height: 22px; padding: 0 6px; border-radius: var(--r-sm); background: var(--card); line-height: 20px; }
+.rename-input,
+.rename-input:focus,
+.rename-input:focus-visible { outline: none; box-shadow: none; }
+.track-row:has(.rename-input) { -webkit-user-drag: none; cursor: default; }
+.folder-toggle:has(.rename-input) { flex: 1; min-width: 0; padding-right: 4px; }
+.folder-row:has(.rename-input) .folder-actions { display: none; }

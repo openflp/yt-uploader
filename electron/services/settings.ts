@@ -1,9 +1,9 @@
 import { copyFileSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { app } from 'electron'
-import { UI_SCALES, DEFAULT_APP_SETTINGS, type AppSettings } from '@shared/types'
-import { writeFileAtomic } from './atomic-file'
-import { log } from './log'
+import { mergeHistoryList } from '@shared/history'
+import { UI_SCALES, DEFAULT_APP_SETTINGS, HISTORY_FIELDS, clampMaxFiles, emptyHistory, type AppSettings, type HistoryField, type HistoryMap } from '@shared/types'
 
 interface Bounds {
   x: number
@@ -13,73 +13,47 @@ interface Bounds {
   maximized: boolean
 }
 
-export const SETTINGS_VERSION = 1
-const FILE = 'app-template.json'
-
 interface Persisted {
-  version: number
   bounds?: Bounds
+  history: HistoryMap
   app?: AppSettings
 }
 
-interface Loaded {
-  data: Persisted
-  /** false: файл есть, но не прочитался; перезаписывать его нельзя. */
-  writable: boolean
+interface StoreLike<T> {
+  get<K extends keyof T>(key: K): T[K]
+  set<K extends keyof T>(key: K, value: T[K]): void
 }
 
-let loaded: Loaded | null = null
+const require = createRequire(import.meta.url)
+const Store = require('electron-store') as new (options?: { name?: string; cwd?: string; defaults?: Persisted; clearInvalidConfig?: boolean }) => StoreLike<Persisted>
 
-function backup(file: string, suffix: string): boolean {
-  try {
-    copyFileSync(file, `${file}.${suffix}`)
-    return true
-  } catch (error) {
-    log.error(error)
-    return false
-  }
-}
+let store: StoreLike<Persisted> | null = null
 
 // Повреждённый файл настроек сбрасывается, а не останавливает запуск; прежнее содержимое остаётся в копии .broken.
-// Перед сменой версии схемы (в обе стороны) тоже делается копия.
-function load(file: string): Loaded {
-  const empty: Persisted = { version: SETTINGS_VERSION }
-  let text: string
+function backupBrokenConfig(file: string): void {
   try {
-    text = readFileSync(file, 'utf8')
+    JSON.parse(readFileSync(file, 'utf8'))
   } catch (error) {
-    const missing = (error as NodeJS.ErrnoException).code === 'ENOENT'
-    if (!missing) log.error(error)
-    return { data: empty, writable: missing }
+    if (!(error instanceof SyntaxError)) return
+    try {
+      copyFileSync(file, `${file}.broken`)
+    } catch (copyError) {
+      console.error(copyError)
+    }
   }
-  let raw: unknown
-  try {
-    raw = JSON.parse(text)
-  } catch (error) {
-    log.error(error)
-    return { data: empty, writable: backup(file, 'broken') }
-  }
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { data: empty, writable: backup(file, 'broken') }
-  const item = raw as Partial<Persisted>
-  // версия 0: файл от electron-store, без поля version
-  const version = typeof item.version === 'number' ? item.version : 0
-  const writable = version === SETTINGS_VERSION || backup(file, `v${version}.bak`)
-  return { data: { version: SETTINGS_VERSION, app: item.app, bounds: item.bounds }, writable }
 }
 
-const settingsFile = (): string => join(app.getPath('userData'), FILE)
-
-function current(): Loaded {
-  loaded ??= load(settingsFile())
-  return loaded
-}
-
-function save(patch: Partial<Persisted>): void {
-  const state = current()
-  if (!state.writable) throw new Error('Файл настроек недоступен')
-  const next = { ...state.data, ...patch }
-  writeFileAtomic(settingsFile(), JSON.stringify(next, null, 2))
-  state.data = next
+function getStore(): StoreLike<Persisted> {
+  if (!store) {
+    backupBrokenConfig(join(app.getPath('userData'), 'music-tag-editor.json'))
+    store = new Store({
+      name: 'music-tag-editor',
+      cwd: app.getPath('userData'),
+      clearInvalidConfig: true,
+      defaults: { history: emptyHistory(), app: DEFAULT_APP_SETTINGS }
+    })
+  }
+  return store
 }
 
 function asBool(value: unknown, fallback: boolean): boolean {
@@ -87,7 +61,7 @@ function asBool(value: unknown, fallback: boolean): boolean {
 }
 
 export function readAppSettings(): AppSettings {
-  const raw = current().data.app
+  const raw = getStore().get('app')
   const item = raw && typeof raw === 'object' ? raw : DEFAULT_APP_SETTINGS
   return {
     theme: item.theme === 'light' || item.theme === 'dark' ? item.theme : 'system',
@@ -97,20 +71,51 @@ export function readAppSettings(): AppSettings {
     backgroundThrottling: asBool(item.backgroundThrottling, DEFAULT_APP_SETTINGS.backgroundThrottling),
     efficiencyMode: asBool(item.efficiencyMode, DEFAULT_APP_SETTINGS.efficiencyMode),
     alwaysOnTop: asBool(item.alwaysOnTop, DEFAULT_APP_SETTINGS.alwaysOnTop),
-    restoreBounds: asBool(item.restoreBounds, DEFAULT_APP_SETTINGS.restoreBounds)
+    restoreBounds: asBool(item.restoreBounds, DEFAULT_APP_SETTINGS.restoreBounds),
+    backupBeforeWrite: asBool(item.backupBeforeWrite, DEFAULT_APP_SETTINGS.backupBeforeWrite),
+    // настройки без этого поля: ограничение выключено, как по умолчанию
+    maxFiles: item.maxFiles === undefined ? DEFAULT_APP_SETTINGS.maxFiles : clampMaxFiles(item.maxFiles)
   }
+}
+
+export function readFileLimit(): number {
+  return readAppSettings().maxFiles
 }
 
 export function writeAppSettings(patch: Partial<AppSettings>): AppSettings {
   const next = { ...readAppSettings(), ...patch }
-  save({ app: next })
+  getStore().set('app', next)
   return next
 }
 
 export function readBounds(): Bounds | undefined {
-  return current().data.bounds
+  return getStore().get('bounds')
 }
 
 export function writeBounds(bounds: Bounds): void {
-  save({ bounds })
+  getStore().set('bounds', bounds)
 }
+
+function asHistoryList(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return value.filter((item): item is string => typeof item === 'string')
+}
+
+export function readHistory(): HistoryMap {
+  const raw = getStore().get('history')
+  const history = emptyHistory()
+  if (!raw || typeof raw !== 'object') return history
+  for (const field of HISTORY_FIELDS) history[field] = asHistoryList(raw[field])
+  return history
+}
+
+export function pushHistory(partial: Partial<HistoryMap>): HistoryMap {
+  const current = readHistory()
+  for (const field of HISTORY_FIELDS) {
+    current[field] = mergeHistoryList(current[field], asHistoryList(partial[field]))
+  }
+  getStore().set('history', current)
+  return current
+}
+
+export type { HistoryField }

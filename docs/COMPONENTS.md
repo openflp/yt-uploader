@@ -4,6 +4,10 @@
 
 - `shared/ui/axis-scroll.tsx` — AxisScroll 
 - `shared/ui/button.tsx` —  Button
+- `shared/ui/checkbox.tsx` — Checkbox
+- `shared/ui/radio-group.tsx` — RadioGroup, RadioGroupItem
+- `shared/ui/progress.tsx` — Progress (value 0–100)
+- `shared/ui/textarea.tsx` — Textarea (variant="bare" внутри .fld)
 - `shared/ui/command.tsx` —  Command, CommandDialog, CommandInput, CommandList, CommandEmpty, CommandItem
 - `shared/ui/dialog.tsx` —  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle
 - `shared/ui/dropdown-menu.tsx` —  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut
@@ -13,6 +17,7 @@
 - `shared/ui/kbd.tsx` —  Kbd, KbdGroup, ShortcutKeys
 - `shared/ui/menubar.tsx` —  Menubar, MenubarMenu, MenubarTrigger, MenubarContent, MenubarItem
 - `shared/ui/picker.tsx` — Picker 
+- `shared/ui/skeleton.tsx` — Skeleton: заглушка на время загрузки
 - `shared/ui/switch.tsx` —  Switch
 - `shared/ui/toast.tsx` —  Toaster, toast
 - `shared/ui/tooltip.tsx` —  Hint, TooltipProvider
@@ -32,7 +37,15 @@
 - `shared/model/notices.ts` — useNotices 
 - `shared/api/global.ts` —  
 - `shared/api/window.ts` —  
-- `features/library/store.ts` — useLibrary 
+- `features/accounts` — useAccounts, activeAccount, useAuthAction: аккаунты и client id
+- `widgets/accounts` — AccountsHost (окно аккаунтов), Welcome (стартовый экран), SignIn
+- `widgets/command-palette/channel-items.ts` — useChannelItems: видео и плейлисты в палитре
+- `features/browser` — useBrowser, openBrowser; `app/use-browser-bridge.ts` связывает его со вкладками и main
+- `widgets/browser` — BrowserPage, BrowserPanel: адресная строка, закладки, история, загрузки
+- `app/use-tab-hotkeys.ts` — горячие клавиши вкладок и сохранения (кнопка с `data-save`)
+- `widgets/settings/account-page.tsx`, `uploads-page.tsx` — разделы «Аккаунт» и «Загрузка»
+- `features/edit/store.ts` — useEdits, isDirty, hasUnsavedEdits: открытые редакторы видео
+- `widgets/video-editor` (`VideoEditor`, `PlaylistEditor`): редакторы во вкладке на общем `EditorFrame` и `CommonFields`; `PlaylistItems`: видео внутри плейлиста (страницы вкладок строятся на `shared/ui/page-layout`: `PageLayout` и `Field`); `BulkEditor`: доступ и теги сразу у нескольких видео
 - `features/settings/prefs.ts` — SHORTCUTS,EDITABLE_SHORTCUTS,isReservedChord,usePrefs,shortcutOf,useShortcut,chordFromEvent,shortcutMatches,formatChord,ariaChord,shortcutConflicts,setShortcut,resetShortcuts,setCheckUpdates 
 - `features/settings/zoom.ts` — ZOOM_EVENT,stepZoom,resetZoom,syncZoomVar 
 - `widgets/command-palette/CommandPalette.tsx` — CommandPalette 
@@ -54,6 +67,8 @@
 - `widgets/settings/shortcuts-page.tsx` — ShortcutsPage 
 - `widgets/settings/update-page.tsx` — UpdatePage 
 - `widgets/video-sidebar/VideoSidebar.tsx` — VideoSidebar 
+- `widgets/video-sidebar/folder.tsx` — Folder: сворачиваемая папка sidebar (загрузки, видео, плейлисты)
+- `widgets/video-sidebar/cover.tsx` — Cover, usePreview: обложка строки и превью локального файла
 - `widgets/command-palette/use-pick-mode.ts` — usePickMode
 - `widgets/command-palette/use-virtual-list.ts` — useVirtualList
 - `widgets/command-palette/PaletteHeader.tsx` — PaletteHeader

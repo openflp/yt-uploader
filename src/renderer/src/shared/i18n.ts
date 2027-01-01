@@ -2,8 +2,8 @@ import { useSyncExternalStore } from 'react'
 import { packFor, translate, type LocaleId, type Pack } from '@shared/i18n'
 import { applyLanguagePack, parseLanguagePack, type LanguagePack } from '@shared/language-pack'
 
-const KEY = 'tpl.locale'
-const PACKS_KEY = 'tpl.languagePacks'
+const KEY = 'mte.locale'
+const PACKS_KEY = 'mte.languagePacks'
 const MAX_PACKS = 8
 
 export type ActiveLocale = LocaleId | `pack:${string}`
@@ -11,7 +11,7 @@ export type ActiveLocale = LocaleId | `pack:${string}`
 const DEFAULT_LOCALE: LocaleId = 'en'
 
 function installerLocale(): LocaleId | null {
-  const value = typeof window === 'undefined' ? null : window.appApi?.installLocale
+  const value = typeof window === 'undefined' ? null : window.musicTagEditor?.installLocale
   return value === 'ru' || value === 'en' ? value : null
 }
 
@@ -82,12 +82,28 @@ export function menuLocaleOf(next: ActiveLocale = current): LocaleId {
   return found?.base ?? DEFAULT_LOCALE
 }
 
+/** Тег языка для Intl и localeCompare: «pack:zh-cn» они не принимают. Неизвестный id пакета заменяется базовым языком. */
+export function intlLocale(): string {
+  if (current === 'ru' || current === 'en') return current
+  const tag = current.slice(5)
+  try {
+    if (Intl.Collator.supportedLocalesOf(tag).length) return tag
+  } catch {
+    /* id пакета не обязан быть тегом языка */
+  }
+  return menuLocaleOf()
+}
+
 function applyDocument(next: ActiveLocale): void {
   const menu = menuLocaleOf(next)
   const lang = next === 'ru' || next === 'en' ? next : next.slice(5)
   document.documentElement.lang = lang
-  window.dispatchEvent(new CustomEvent('tpl-locale', { detail: menu }))
-  void window.appApi?.setLocale(menu)
+  window.dispatchEvent(new CustomEvent('mte-locale', { detail: menu }))
+  void window.musicTagEditor?.setLocale(menu)
+}
+
+export function getLocale(): ActiveLocale {
+  return current
 }
 
 function packForActive(locale: ActiveLocale): Pack {
@@ -105,7 +121,16 @@ export function tr(message: string): string {
   return translate(message, menuLocaleOf(), getPack())
 }
 
-function setLocale(next: ActiveLocale): void {
+export function fileWord(count: number, pack: Pack = getPack()): string {
+  if (pack.fileFew === pack.fileMany) return count === 1 ? pack.fileOne : pack.fileMany
+  const mod10 = count % 10
+  const mod100 = count % 100
+  if (mod10 === 1 && mod100 !== 11) return pack.fileOne
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return pack.fileFew
+  return pack.fileMany
+}
+
+export function setLocale(next: ActiveLocale): void {
   if (next !== 'ru' && next !== 'en' && !packs.some((item) => `pack:${item.id}` === next)) return
   current = next
   try {
